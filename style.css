@@ -68,3 +68,16 @@ body:has(.editor-full):before{content:"";position:fixed;inset:0;background:var(-
 @media(max-width:600px){.editor-full{padding-inline:12px}.editor-full .palette-section{padding:7px}.editor-full .timeline-toolbar{gap:5px}.editor-full>.timeline-scroll{min-height:92px}.editor-full .page-title{margin-bottom:5px}}
 .editor-full>.quote{flex:none;margin:0 0 6px;padding:3px 0 6px;font-size:13px}
 .editor-full>.quote span{max-height:48px;overflow:auto}
+/* v0.6.0 */
+.brand-actions{display:flex;align-items:center;gap:12px;flex-shrink:0}
+.bell-button{position:relative;display:grid;place-items:center;padding:9px;width:44px;height:44px;border-radius:12px}
+.bell-button svg,.notification svg{width:23px;height:23px;display:block}
+.bell-count{position:absolute;right:-5px;top:-6px;background:var(--strong);color:var(--inverse);font-size:11px;min-width:19px;height:19px;border-radius:100px;display:grid;place-items:center;border:1px solid var(--card)}
+.book-amounts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0}
+.book-amounts span{min-width:0;padding:8px 12px;background:var(--soft);border-radius:8px;font-size:14px;overflow-wrap:anywhere}
+.series{margin:12px 0;padding:12px;border:1px solid var(--border);border-radius:12px}
+.series summary{font-weight:650;cursor:pointer;padding:6px}
+.series .task:last-child{margin-bottom:0}
+.curr-row{margin:12px 0;min-width:0}
+.notification.read{opacity:.78}.notification p{margin:8px 0}
+@media(max-width:520px){.brand-actions{gap:8px}.brand .save-status{display:none}.book-amounts span{padding:8px}.row.heading{flex-wrap:wrap}}
