@@ -28,3 +28,43 @@ dialog{border:1px solid var(--border);border-radius:17px;background:var(--card);
 .simulation-bar{background:var(--soft);border:2px dashed var(--muted);margin-top:0}.simulation-bar .heading{margin-bottom:8px}.sim-controls input{max-width:150px;min-height:38px}.sim-controls button{min-height:38px;font-size:13px;padding:8px}.notice{margin-top:0}
 @media(max-width:600px){header{padding:12px}nav{gap:5px}nav button{font-size:12px;padding:7px 10px;min-height:36px}nav .ib svg{width:16px;height:16px}main{padding:18px 12px 50px}section{padding:14px}.tile-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.tile{border-radius:15px}.home-grid{gap:12px}.schedule-row{grid-template-columns:44px minmax(0,1fr) 36px 43px;gap:8px;padding:13px 10px;min-height:80px}.time-cell{padding-right:5px}.time-cell strong{font-size:21px}.task-detail b{font-size:15px}.task-detail>span{font-size:12px}.task-check{min-width:36px}.task-check span svg{width:25px;height:25px}.feedback-btn{padding:3px;font-size:10px}.feedback-btn svg{width:20px;height:20px}.schedule-heading{padding:12px}.subject-meta{padding:6px 12px}.metrics strong{font-size:22px}.date-panel{padding:12px 5px}.week-grid{gap:3px}.week-nav>.icon-btn{width:22px}.day-tab{min-height:54px}.heading button{min-width:0}.timeline-scroll{padding:0}.simulation-bar .heading{flex-wrap:wrap}.sim-controls{gap:6px}.date-controls{justify-content:center}.grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))}}
 @media print{header,button,nav,.simulation-bar,.notice{display:none!important}body,section,.task,dialog{background:white!important;color:black!important}main{padding:0}section,.task{break-inside:avoid}body:has(dialog[open]) main{display:none}dialog[open]{position:static;width:100%;max-height:none;overflow:visible}dialog::backdrop{display:none}}
+
+/* v0.5.0 – keep form fields inside their cells, including iPad native date controls. */
+.grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.grid>*,.period-row>*,.date-pair>*{min-width:0;max-width:100%}
+input,select,textarea{box-sizing:border-box;min-width:0;max-width:100%}
+input[type=date],input[type=time]{display:block;width:100%;min-width:0;max-width:100%;appearance:none;-webkit-appearance:none;min-height:46px;padding-inline:10px;text-align:center}
+input[type=date]::-webkit-date-and-time-value{text-align:center;min-width:0;min-height:1.3em}
+input[type=color]{display:block;width:100%;max-width:100%;height:46px}
+.period-row{display:flex;align-items:end;flex-wrap:wrap;gap:14px;margin:12px 0}
+.period-row label{flex:0 1 182px}.period-row>span{padding-bottom:11px;overflow-wrap:anywhere}
+.project-card-wrap{min-width:0;display:flex;flex-direction:column;gap:5px}.project-card-wrap .tile{width:100%;aspect-ratio:1}.project-card-wrap small{color:var(--muted);text-align:center}
+.bottom-tiles{margin-top:22px}
+.quote{display:flex;justify-content:space-between;align-items:baseline;gap:12px;border-bottom:1px solid var(--border);padding:0 0 12px;margin-bottom:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.quote small{white-space:nowrap;color:var(--muted);font-size:12px}.quote span{min-width:0}
+.palette-section{padding:10px 12px;margin:9px 0}.palette-section .heading{margin-bottom:4px}.palette-section .heading h3{font-size:15px}
+.palette-hint{margin:0;font-size:12px;min-height:18px}.palette{padding:3px 0 5px}.pal{min-height:38px;padding:6px 10px}.pal-dot{width:11px;height:11px;border-radius:50%;flex-shrink:0}
+.timeline-toolbar{gap:6px}.timeline-toolbar>button{min-height:37px}
+.timeline-scroll{max-height:clamp(132px,33dvh,340px);margin:8px 0;min-height:90px}
+.tl-lane{min-height:44px}.tl-block{height:29px!important;background:var(--block-color,#777)!important;color:white!important;border:1px solid #ffffff50;padding-inline:8px;min-width:0;font-size:12px}
+.tl-block.selected{outline:2px solid var(--ink);outline-offset:-2px}.tl-block i{width:7px}.tl-block span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tl-label{min-height:44px}.ruler{height:39px}.ruler span{font-size:10px;max-width:72px;overflow:hidden;white-space:nowrap}
+.cursor-row{gap:8px;margin:8px 0}.cursor-row input[type=date]{width:145px;min-height:38px}
+#timelineTools{padding:9px 12px;margin:8px 0;min-height:44px}#timelineTools p{font-size:12px;margin:2px 0}.timeline-actions{gap:5px;margin:4px 0}.timeline-actions .ib{min-height:34px;padding:5px 8px}
+.editor-full .page-title{margin-bottom:8px}.editor-full>details{font-size:12px}.editor-full .palette-section{margin:8px 0}
+.editor-full .timeline-scroll{max-height:clamp(104px,calc(100dvh - 470px),360px)}
+.editor-full .page-title h2{font-size:23px}
+.editor-full .selected-meta{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px;font-size:13px}
+.forecast-week{border-bottom:1px solid var(--border);padding:10px 0}.forecast-week .record-line{display:block}
+@media(max-width:600px){.grid{gap:9px}.grid:not(.date-pair){grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr))}.date-pair{grid-template-columns:repeat(2,minmax(0,1fr))}.date-pair input{padding-inline:3px;font-size:14px}.period-row>span{padding-bottom:0}.editor-full .timeline-scroll{max-height:clamp(104px,calc(100dvh - 450px),300px)}.heading{flex-wrap:wrap}.project-card-wrap .tile{min-height:100px}}
+@media(max-height:650px) and (orientation:landscape){.editor-full .palette-hint,.editor-full>details{display:none}.editor-full .timeline-scroll{max-height:clamp(95px,calc(100dvh - 355px),220px)}.editor-full .page-title{margin:0}.editor-full .palette-section{padding:4px 8px}}
+/* Full-screen editor: only the track pane scrolls in normal tablet view. */
+.editor-full{position:fixed;z-index:8;inset:0;margin:auto;max-width:1000px;padding:calc(12px + env(safe-area-inset-top)) 18px calc(10px + env(safe-area-inset-bottom));background:var(--bg);display:flex;flex-direction:column;overflow:auto;overscroll-behavior:contain}
+body:has(.editor-full):before{content:"";position:fixed;inset:0;background:var(--bg);z-index:7}
+.editor-full>.page-title,.editor-full>.timeline-toolbar,.editor-full>.palette-section,.editor-full>.cursor-row,.editor-full>#timelineTools,.editor-full>details{flex:none}
+.editor-full>.timeline-scroll{flex:1 1 220px;min-height:92px;max-height:none}
+.editor-full .timeline-scroll{border-radius:9px}
+.editor-full #timelineTools{min-height:42px}
+@media(max-width:600px){.editor-full{padding-inline:12px}.editor-full .palette-section{padding:7px}.editor-full .timeline-toolbar{gap:5px}.editor-full>.timeline-scroll{min-height:92px}.editor-full .page-title{margin-bottom:5px}}
+.editor-full>.quote{flex:none;margin:0 0 6px;padding:3px 0 6px;font-size:13px}
+.editor-full>.quote span{max-height:48px;overflow:auto}
