@@ -124,3 +124,37 @@ dialog:has(.book-register){width:min(94vw,720px);padding:22px;border-radius:17px
 .register-book .ownership-icon svg{width:15px;height:15px}
 .reg-more{margin-top:10px;gap:8px}
 #regExpected,#regConfirmed,#detailExpected,#detailConfirmed{margin-top:12px}
+
+/* Monthly forecast list: date column, compact study entries, aligned duration. */
+.annual-month{padding:0;overflow:hidden}
+.annual-month:focus,.schedule-subject#annualDaily:focus{outline:none}
+.month-list-heading{padding:17px 18px 0}
+.month-list-heading h3{margin:0 0 8px}
+.month-list-nav{margin:0;gap:6px}
+.month-list-nav .icon-btn{font-size:27px;min-height:44px;width:44px}
+.month-list-nav b{font-size:19px;font-variant-numeric:tabular-nums}
+.month-list-summary{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:6px 14px;padding:10px 0 13px;color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+.month-list-summary strong{color:var(--ink);font-size:15px;font-weight:650}
+.month-day-list{border-top:1px solid var(--border)}
+.month-day{display:grid;grid-template-columns:86px minmax(0,1fr);border-bottom:1px solid var(--border);min-height:84px}
+.month-date{border-right:1px solid var(--border);padding:12px 10px;display:flex;align-items:flex-start;justify-content:center}
+.month-date-link{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:100%;min-height:60px;padding:6px 4px;border-color:transparent;background:transparent;border-radius:9px;font-variant-numeric:tabular-nums}
+.month-date-link strong{font-size:24px;line-height:1.2;letter-spacing:-.04em}
+.month-date-link span{font-size:12px;color:var(--muted);font-weight:500}
+.selected-month-day .month-date-link{background:var(--strong);color:var(--inverse)}
+.selected-month-day .month-date-link span{color:var(--inverse);opacity:.78}
+.month-day-main{min-width:0;padding:11px 16px 7px}
+.month-day-summary{display:flex;align-items:baseline;justify-content:space-between;gap:4px 10px;flex-wrap:wrap;color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+.month-fixed{font-weight:600}
+.month-task{display:grid;grid-template-columns:minmax(0,1fr) max-content;align-items:start;gap:9px 16px;padding:10px 0;border-bottom:1px solid var(--border);min-width:0}
+.month-task:last-child{border:0}
+.month-task-info{display:flex;flex-direction:column;min-width:0;gap:3px}
+.month-task-info b{font-size:15px;font-weight:650;overflow-wrap:anywhere;line-height:1.4}
+.month-task-info>span{font-size:12px;color:var(--muted);overflow-wrap:anywhere;line-height:1.5}
+.month-task-time{font-size:14px;font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.month-task-tags{display:flex;flex-wrap:wrap;gap:6px;font-size:11px;color:var(--muted)}
+.month-task-tags span{padding:1px 5px;border:1px solid var(--border);border-radius:5px}
+.month-no-tasks{font-size:13px;color:var(--muted);padding:10px 0}
+.month-list-footer{display:flex;justify-content:space-between;gap:12px;padding:12px 18px}
+.month-list-footer button{min-height:44px;font-size:13px}
+@media(max-width:600px){.month-list-heading{padding:14px 12px 0}.month-day{grid-template-columns:58px minmax(0,1fr)}.month-date{padding:10px 5px}.month-date-link{min-height:54px}.month-date-link strong{font-size:21px}.month-day-main{padding:10px 9px 5px}.month-task{gap:6px 8px}.month-task-info b{font-size:14px}.month-task-time{font-size:13px}.month-list-footer{padding:10px 12px}}

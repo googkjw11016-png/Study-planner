@@ -127,6 +127,40 @@ dialog:has(.book-register){width:min(94vw,720px);padding:22px;border-radius:17px
 .reg-more{margin-top:10px;gap:8px}
 #regExpected,#regConfirmed,#detailExpected,#detailConfirmed{margin-top:12px}
 
+/* Monthly forecast list: date column, compact study entries, aligned duration. */
+.annual-month{padding:0;overflow:hidden}
+.annual-month:focus,.schedule-subject#annualDaily:focus{outline:none}
+.month-list-heading{padding:17px 18px 0}
+.month-list-heading h3{margin:0 0 8px}
+.month-list-nav{margin:0;gap:6px}
+.month-list-nav .icon-btn{font-size:27px;min-height:44px;width:44px}
+.month-list-nav b{font-size:19px;font-variant-numeric:tabular-nums}
+.month-list-summary{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:6px 14px;padding:10px 0 13px;color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+.month-list-summary strong{color:var(--ink);font-size:15px;font-weight:650}
+.month-day-list{border-top:1px solid var(--border)}
+.month-day{display:grid;grid-template-columns:86px minmax(0,1fr);border-bottom:1px solid var(--border);min-height:84px}
+.month-date{border-right:1px solid var(--border);padding:12px 10px;display:flex;align-items:flex-start;justify-content:center}
+.month-date-link{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:100%;min-height:60px;padding:6px 4px;border-color:transparent;background:transparent;border-radius:9px;font-variant-numeric:tabular-nums}
+.month-date-link strong{font-size:24px;line-height:1.2;letter-spacing:-.04em}
+.month-date-link span{font-size:12px;color:var(--muted);font-weight:500}
+.selected-month-day .month-date-link{background:var(--strong);color:var(--inverse)}
+.selected-month-day .month-date-link span{color:var(--inverse);opacity:.78}
+.month-day-main{min-width:0;padding:11px 16px 7px}
+.month-day-summary{display:flex;align-items:baseline;justify-content:space-between;gap:4px 10px;flex-wrap:wrap;color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+.month-fixed{font-weight:600}
+.month-task{display:grid;grid-template-columns:minmax(0,1fr) max-content;align-items:start;gap:9px 16px;padding:10px 0;border-bottom:1px solid var(--border);min-width:0}
+.month-task:last-child{border:0}
+.month-task-info{display:flex;flex-direction:column;min-width:0;gap:3px}
+.month-task-info b{font-size:15px;font-weight:650;overflow-wrap:anywhere;line-height:1.4}
+.month-task-info>span{font-size:12px;color:var(--muted);overflow-wrap:anywhere;line-height:1.5}
+.month-task-time{font-size:14px;font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.month-task-tags{display:flex;flex-wrap:wrap;gap:6px;font-size:11px;color:var(--muted)}
+.month-task-tags span{padding:1px 5px;border:1px solid var(--border);border-radius:5px}
+.month-no-tasks{font-size:13px;color:var(--muted);padding:10px 0}
+.month-list-footer{display:flex;justify-content:space-between;gap:12px;padding:12px 18px}
+.month-list-footer button{min-height:44px;font-size:13px}
+@media(max-width:600px){.month-list-heading{padding:14px 12px 0}.month-day{grid-template-columns:58px minmax(0,1fr)}.month-date{padding:10px 5px}.month-date-link{min-height:54px}.month-date-link strong{font-size:21px}.month-day-main{padding:10px 9px 5px}.month-task{gap:6px 8px}.month-task-info b{font-size:14px}.month-task-time{font-size:13px}.month-list-footer{padding:10px 12px}}
+
 </style></head><body>
 <header><div class="brand"><h1>학습 설계 <small id="buildVersion">불러오는 중</small></h1><div class="brand-actions"><span class="save-status" id="saveStatus"></span><span id="bellSlot"></span></div></div><nav id="nav" aria-label="주요 화면"></nav></header>
 <main id="app"><section>프로그램을 불러오는 중입니다.</section></main><dialog id="dlg"></dialog><div id="contextVeil" hidden></div><div id="contextMenu" role="menu" aria-label="항목 편집 메뉴" hidden></div><div id="toast" role="status" aria-live="polite" hidden></div>
@@ -875,19 +909,54 @@ function annualDateBar(p,v){
  let selected=v.day,w=week(selected),d=day(selected),first=v.f.start,last=p.end,notBefore=x=>x<first,notAfter=x=>x>last,m0=new Date(d.getFullYear(),d.getMonth(),1,12),m1=new Date(d.getFullYear(),d.getMonth()+1,1,12),canPrev=fmt(m0)>first,canNext=fmt(m1)<=last,fx=v.f.rows.find(r=>r.w===w)?.fixed;
  return `<section class="date-panel"><div class="row month-nav"><button class="icon-btn" aria-label="이전 달" onclick="shiftAnnualMonth(-1)" ${canPrev?'':'disabled'}>${icon('back')}</button><b class="grow">${d.getFullYear()}년 ${d.getMonth()+1}월</b><button class="icon-btn" aria-label="다음 달" onclick="shiftAnnualMonth(1)" ${canNext?'':'disabled'}>›</button></div><div class="week-nav"><button class="icon-btn" aria-label="이전 주" onclick="stepAnnualWeek(-1)" ${w>first?'':'disabled'}>‹</button><div class="week-grid">${Array.from({length:7},(_,i)=>{let x=add(w,i),active=x===selected,mark=x===today(),disabled=notBefore(x)||notAfter(x);return `<button aria-pressed="${active}" class="day-tab ${active?'is-selected':''} ${mark?'is-today':''}" ${disabled?'disabled':''} onclick="changeAnnualDay('${x}')"><span>${weekdays[day(x).getDay()]}</span><b>${day(x).getDate()}</b>${mark?'<i></i>':''}</button>`}).join('')}</div><button class="icon-btn" aria-label="다음 주" onclick="stepAnnualWeek(1)" ${add(w,7)<=last?'':'disabled'}>›</button></div><div class="row date-controls"><button onclick="changeAnnualDay('${first}')">${first===today()?'오늘':'첫날'}</button><input aria-label="미리보기 날짜 직접 선택" type="date" min="${first}" max="${last}" value="${selected}" onchange="changeAnnualDay(this.value)"><span class="muted">${fx?'주간 확정':'예상 계획'}</span></div></section>`
 }
+function forecastTaskTags(t){return [t.carried?'이월':'',t.actualFixed?'실제 확정':t.estimated?'예상 분량':'',!t.actualFixed&&t.unowned?'미보유':''].filter(Boolean)}
 function forecastScheduleRow(t){
- let tags=[t.carried?'이월':'',t.actualFixed?'실제 확정':t.estimated?'예상 분량':'',!t.actualFixed&&t.unowned?'미보유':''].filter(Boolean);
+ let tags=forecastTaskTags(t);
  return `<div class="schedule-row forecast-row"><div class="time-cell"><strong>${numberText(t.minutes)}</strong><span>분</span></div><div class="task-detail"><b>${esc(t.name)}</b><span>${esc(t.typeName)} · ${t.pass}회독 · ${esc(t.range)} (${t.qty}${esc(t.unit)})${t.review?' · 추가 복습':''}${t.su==null?'':' · '+numberText(t.su)+' SU'}</span>${tags.length?'<div class="forecast-tags">'+tags.map(x=>'<span class="carry-tag">'+esc(x)+'</span>').join('')+'</div>':''}</div></div>`
 }
 function showAnnualWeek(){
  let p=proj();if(!p)return;let v=annualState(p),w=week(v.day),r=v.f.rows.find(x=>x.w===w),tasks=r?.tasks||[];
  $('dlg').innerHTML='<h2>주간 목표 미리보기</h2><p class="muted">'+w+' ~ '+add(w,6)+' · '+tasks.length+'개 · '+durationText(r?.minutes||0)+'</p>'+Array.from({length:7},(_,i)=>{let d=add(w,i),ts=tasks.filter(t=>t.date===d);return ts.length?'<h3>'+d+'</h3>'+ts.map(forecastScheduleRow).join(''):''}).join('')+(tasks.length?'':'<p class="empty">배정된 과제 없음</p>')+'<div class="row" style="margin-top:15px"><button type="button" onclick="closeDialog()">닫기</button></div>';showDialog()
 }
+// Month list is a second, read-only presentation of the existing forecast cache.
+function annualMonthData(p,v){
+ let d=day(v.day),m0=fmt(new Date(d.getFullYear(),d.getMonth(),1,12)),m1=fmt(new Date(d.getFullYear(),d.getMonth()+1,1,12)),lastMonthDay=add(m1,-1);
+ let first=v.f.start>m0?v.f.start:m0,last=p.end<lastMonthDay?p.end:lastMonthDay,days=[];
+ for(let x=first;x<=last;x=add(x,1)){
+  let tasks=v.byDay.get(x)||[];
+  days.push({date:x,tasks,minutes:tasks.reduce((a,t)=>a+t.minutes,0),su:tasks.reduce((a,t)=>a+(t.su||0),0),fixed:!!v.f.rows.find(r=>r.w===week(x))?.fixed});
+ }
+ return {label:d.getFullYear()+'년 '+(d.getMonth()+1)+'월',first,last,canPrev:m0>v.f.start,canNext:m1<=p.end,days,n:days.reduce((a,x)=>a+x.tasks.length,0),minutes:days.reduce((a,x)=>a+x.minutes,0),su:days.reduce((a,x)=>a+x.su,0)};
+}
+function scrollAnnualSection(id){
+ if(typeof window==='undefined')return;let el=$(id);if(!el?.getBoundingClientRect)return;
+ let header=document.querySelector('header'),inset=header?.getBoundingClientRect().bottom||0;
+ window.scrollTo({top:Math.max(0,window.scrollY+el.getBoundingClientRect().top-inset-12),behavior:'auto'});
+ el.focus?.({preventScroll:true});
+}
+function browseAnnualMonth(n){
+ shiftAnnualMonth(n);scrollAnnualSection('annualMonth');
+}
+function jumpAnnualDay(d){
+ changeAnnualDay(d);scrollAnnualSection('annualDaily');
+}
+function monthlyForecastTask(t){
+ let tags=forecastTaskTags(t);
+ return `<div class="month-task"><div class="month-task-info"><b>${esc(t.name)}</b><span>${esc(t.typeName)} · ${t.pass}회독 · ${esc(t.range)} (${t.qty}${esc(t.unit)})${t.review?' · 추가 복습':''}${t.su==null?'':' · '+numberText(t.su)+' SU'}</span>${tags.length?'<div class="month-task-tags">'+tags.map(x=>'<span>'+esc(x)+'</span>').join('')+'</div>':''}</div><span class="month-task-time">${numberText(t.minutes)}분</span></div>`;
+}
+function annualMonthHTML(p,v){
+ let m=annualMonthData(p,v);
+ let rows=m.days.map(x=>{
+  let d=day(x.date),selected=x.date===v.day,label=(d.getMonth()+1)+'월 '+d.getDate()+'일 '+weekdays[d.getDay()]+'요일';
+  return `<div class="month-day${selected?' selected-month-day':''}" data-month-day="${x.date}"><div class="month-date"><button type="button" class="month-date-link" aria-label="${label} 일일 계획 보기" ${selected?'aria-current="date"':''} onclick="jumpAnnualDay('${x.date}')"><strong>${d.getDate()}</strong><span>${weekdays[d.getDay()]}</span></button></div><div class="month-day-main"><div class="month-day-summary"><span>${x.tasks.length}개 과제 · ${durationText(x.minutes)}${x.su?' · '+numberText(x.su)+' SU':''}</span>${x.fixed?'<span class="month-fixed">주간 확정</span>':''}</div>${x.tasks.length?x.tasks.map(monthlyForecastTask).join(''):'<div class="month-no-tasks">배정된 과제 없음</div>'}</div></div>`;
+ }).join('');
+ return `<section id="annualMonth" class="annual-month" tabindex="-1" aria-label="월간 일정"><div class="month-list-heading"><h3>월간 일정</h3><div class="row month-nav month-list-nav"><button type="button" class="icon-btn" aria-label="월간 일정 이전 달" onclick="browseAnnualMonth(-1)" ${m.canPrev?'':'disabled'}>‹</button><b class="grow">${m.label}</b><button type="button" class="icon-btn" aria-label="월간 일정 다음 달" onclick="browseAnnualMonth(1)" ${m.canNext?'':'disabled'}>›</button></div><div class="month-list-summary"><span>${m.days.length}일 · ${m.n}개 과제</span><strong>${durationText(m.minutes)}${m.su?' · '+numberText(m.su)+' SU':''}</strong></div></div><div class="month-day-list">${rows}</div><div class="month-list-footer"><button type="button" onclick="browseAnnualMonth(-1)" ${m.canPrev?'':'disabled'}>‹ 이전 달</button><button type="button" onclick="browseAnnualMonth(1)" ${m.canNext?'':'disabled'}>다음 달 ›</button></div></section>`;
+}
 function annualHTML(p,reset=false){
  let v=annualState(p,reset),f=v.f,n=f.rows.reduce((a,r)=>a+r.n,0),min=f.rows.reduce((a,r)=>a+r.minutes,0),tasks=v.byDay.get(v.day)||[],pt=tasks.reduce((a,t)=>a+t.minutes,0),su=tasks.reduce((a,t)=>a+(t.su||0),0);
  let summary='<section><div class="row heading"><h3 class="grow">'+esc(p.name)+'</h3>'+ib('redo','다시 계산','refreshAnnual()')+'</div><p class="muted">'+f.start+' ~ '+p.end+' · 현재 등록 정보 기준 · 예상 완료 가정</p><div class="metrics"><div><span class="muted">예정 과제</span><strong>'+n+'</strong></div><div><span class="muted">예상 시간</span><strong>'+durationText(min)+'</strong></div></div><p class="muted">실제 기록 또는 주간 목표를 변경하지 않습니다. 확정 분량 교재 우선, 미보유 교재는 출시 일정과 예상 분량에 따라 잠정 배정합니다.</p>'+(f.unregistered.length?'<p class="muted">미등록 예상량: '+f.unregistered.map(x=>esc(x.name)+' '+x.qty+' '+esc(x.unit)).join(' · ')+'</p>':'')+'</section>';
  if(f.start>p.end)return summary+'<section class="empty">남은 계획 기간이 없습니다.</section>';
- return summary+annualDateBar(p,v)+`<section class="schedule-subject subject-section" style="--subject:${safeColor(p.color)}"><div class="schedule-heading"><h3 class="grow">${esc(p.name)}</h3><button class="week-link" onclick="showAnnualWeek()">주간 목표 ${icon('back')}</button></div><div class="subject-meta">${durationText(pt)} · ${tasks.length}개 과제${su?' · '+numberText(su)+' SU':''}</div>${tasks.map(forecastScheduleRow).join('')||'<p class="empty">배정된 과제 없음</p>'}</section>`
+ return summary+annualDateBar(p,v)+`<section id="annualDaily" tabindex="-1" aria-label="일일 계획" class="schedule-subject subject-section" style="--subject:${safeColor(p.color)}"><div class="schedule-heading"><h3 class="grow">${esc(p.name)}</h3><button class="week-link" onclick="showAnnualWeek()">주간 목표 ${icon('back')}</button></div><div class="subject-meta">${durationText(pt)} · ${tasks.length}개 과제${su?' · '+numberText(su)+' SU':''}</div>${tasks.map(forecastScheduleRow).join('')||'<p class="empty">배정된 과제 없음</p>'}</section>`+annualMonthHTML(p,v)
 }
 function quoteHTML(){let q=S.quotes;if(!q.length)return '';let sorted=[...q].sort((a,b)=>a.date.localeCompare(b.date)||a.id.localeCompare(b.id)),idx=Math.max(0,diff(sorted[0].date,today()))%sorted.length,item=sorted[idx];return '<div class="quote"><span>'+esc(item.text)+'</span><small>'+esc(item.date)+'</small></div>'}
 function quoteEditor(){return '<section><h3>이번 주의 문구</h3>'+(day(today()).getDay()===0&&week(date)===week(today())?'<label>기록할 문구 (선택)<textarea id="quoteInput" maxlength="300" rows="2"></textarea></label>'+btn('문구 저장','saveQuote()','primary'):'<p class="muted">일요일 주간 피드백에서 선택적으로 기록합니다.</p>')+'</section>'}
