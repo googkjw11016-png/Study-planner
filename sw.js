@@ -1,5 +1,5 @@
 'use strict';
-const CACHE='study-design-060-r6';
+const CACHE='study-design-060-r9';
 const ASSETS=['./index.html','./manifest.json','./icon.png','./icon512.png'];
 const INDEX=new URL('./index.html',self.location.href).href;
 self.addEventListener('install',e=>e.waitUntil((async()=>{

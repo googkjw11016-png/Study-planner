@@ -158,3 +158,25 @@ dialog:has(.book-register){width:min(94vw,720px);padding:22px;border-radius:17px
 .month-list-footer{display:flex;justify-content:space-between;gap:12px;padding:12px 18px}
 .month-list-footer button{min-height:44px;font-size:13px}
 @media(max-width:600px){.month-list-heading{padding:14px 12px 0}.month-day{grid-template-columns:58px minmax(0,1fr)}.month-date{padding:10px 5px}.month-date-link{min-height:54px}.month-date-link strong{font-size:21px}.month-day-main{padding:10px 9px 5px}.month-task{gap:6px 8px}.month-task-info b{font-size:14px}.month-task-time{font-size:13px}.month-list-footer{padding:10px 12px}}
+
+/* Per-pass lecture choice is separate from the study quantity. */
+.lecture-pass-panel{margin-top:16px;padding:13px;border:1px solid var(--border);border-radius:12px}
+.lecture-pass-panel h3{font-size:15px;margin:0 0 9px}
+#lecturePassRows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px}
+#lecturePassRows label{min-width:0;color:var(--muted)}
+.lecture-pass-panel small{display:block;margin-top:9px;line-height:1.5}
+.lecture-summary{font-size:13px;overflow-wrap:anywhere}
+@media(max-width:450px){#lecturePassRows{grid-template-columns:minmax(0,1fr)}}
+
+/* v6 r8 — distinguish mock exams without implying a time estimate. */
+.mock-row .time-cell svg{width:25px;height:25px;margin-bottom:3px}
+.mock-row .time-cell span{font-size:12px;font-weight:600}
+.mock-row .task-detail{min-width:0}
+
+/* v6 r9 — a compact, touch-friendly duplicate review dialog. */
+.duplicate-card .record-line{align-items:baseline}
+.duplicate-card .record-line>.muted{flex:0 0 100px}
+.duplicate-card .record-line>.grow{text-align:right}
+.duplicate-actions{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;margin-top:13px}
+.duplicate-actions button{width:100%;min-height:44px}
+@media(max-width:370px){.duplicate-card .record-line>.muted{flex:0 0 76px}}
