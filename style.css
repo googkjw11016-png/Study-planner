@@ -190,3 +190,31 @@ dialog:has(.book-register){width:min(94vw,720px);padding:22px;border-radius:17px
 .lecture-access-line { flex-wrap: wrap; margin: 8px 0; }
 .lecture-access-line > button { flex: 0 0 auto; }
 #detailSections, #lrFields { margin-top: 12px; }
+
+/* v0.7.2 – compact textbook and series cards; long-press on the header to move. */
+.catalog-help{margin:4px 0 12px}
+.catalog-type{position:relative;min-width:0;padding-bottom:4px}
+.catalog-type + .catalog-type{border-top:1px solid var(--border);margin-top:16px}
+.catalog-handle{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab}
+.catalog-type .type-settings-header > .catalog-handle{min-height:44px;display:flex;align-items:center}
+.book-fold,.catalog-series{position:relative;min-width:0;margin:8px 0;border:1px solid var(--border);border-radius:12px;padding:0;color:var(--ink)}
+.book-fold > .catalog-summary,.catalog-series > .catalog-summary{display:flex;align-items:center;gap:9px;min-height:52px;padding:12px;list-style:none;cursor:pointer;min-width:0;font-size:15px;color:var(--ink)}
+.catalog-summary::-webkit-details-marker{display:none}
+.catalog-summary::before{content:'';flex:0 0 auto;width:7px;height:7px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(-45deg);margin:0 2px 0 1px}
+details[open] > .catalog-summary::before{transform:rotate(45deg);margin-top:-3px}
+.catalog-summary .ownership-icon,.catalog-series .catalog-summary .ownership-icon{margin:0;flex:0 0 32px;width:32px;height:32px;min-width:32px;border-radius:8px}
+.catalog-name{flex:1 1 auto;min-width:0;overflow-wrap:anywhere;font-weight:650}
+.catalog-status{font-size:12px;color:var(--muted);font-weight:450;flex:0 1 auto;text-align:right;white-space:normal;overflow-wrap:anywhere}
+.book-fold-body,.series-body{border-top:1px solid var(--border);padding:12px;min-width:0}
+.book-fold-body.book-object{touch-action:auto;user-select:auto;-webkit-user-select:auto;-webkit-touch-callout:default}
+.book-actions{justify-content:flex-end}
+.book-actions button{flex-shrink:0}
+.series-body > .book-fold{margin:8px 0}
+.catalog-before::before,.catalog-after::after{content:'';position:absolute;left:0;right:0;height:3px;background:var(--ink);border-radius:3px;pointer-events:none;z-index:4}
+.catalog-before::before{top:-5px}
+.catalog-after::after{bottom:-5px}
+@media(max-width:600px){
+ .catalog-summary .catalog-status{max-width:33%;font-size:11px}
+ .book-fold > .catalog-summary,.catalog-series > .catalog-summary{gap:7px;padding:11px 9px}
+ .series-body,.book-fold-body{padding:10px}
+}

@@ -193,6 +193,34 @@ dialog:has(.book-register){width:min(94vw,720px);padding:22px;border-radius:17px
 .lecture-access-line > button { flex: 0 0 auto; }
 #detailSections, #lrFields { margin-top: 12px; }
 
+/* v0.7.2 – compact textbook and series cards; long-press on the header to move. */
+.catalog-help{margin:4px 0 12px}
+.catalog-type{position:relative;min-width:0;padding-bottom:4px}
+.catalog-type + .catalog-type{border-top:1px solid var(--border);margin-top:16px}
+.catalog-handle{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab}
+.catalog-type .type-settings-header > .catalog-handle{min-height:44px;display:flex;align-items:center}
+.book-fold,.catalog-series{position:relative;min-width:0;margin:8px 0;border:1px solid var(--border);border-radius:12px;padding:0;color:var(--ink)}
+.book-fold > .catalog-summary,.catalog-series > .catalog-summary{display:flex;align-items:center;gap:9px;min-height:52px;padding:12px;list-style:none;cursor:pointer;min-width:0;font-size:15px;color:var(--ink)}
+.catalog-summary::-webkit-details-marker{display:none}
+.catalog-summary::before{content:'';flex:0 0 auto;width:7px;height:7px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(-45deg);margin:0 2px 0 1px}
+details[open] > .catalog-summary::before{transform:rotate(45deg);margin-top:-3px}
+.catalog-summary .ownership-icon,.catalog-series .catalog-summary .ownership-icon{margin:0;flex:0 0 32px;width:32px;height:32px;min-width:32px;border-radius:8px}
+.catalog-name{flex:1 1 auto;min-width:0;overflow-wrap:anywhere;font-weight:650}
+.catalog-status{font-size:12px;color:var(--muted);font-weight:450;flex:0 1 auto;text-align:right;white-space:normal;overflow-wrap:anywhere}
+.book-fold-body,.series-body{border-top:1px solid var(--border);padding:12px;min-width:0}
+.book-fold-body.book-object{touch-action:auto;user-select:auto;-webkit-user-select:auto;-webkit-touch-callout:default}
+.book-actions{justify-content:flex-end}
+.book-actions button{flex-shrink:0}
+.series-body > .book-fold{margin:8px 0}
+.catalog-before::before,.catalog-after::after{content:'';position:absolute;left:0;right:0;height:3px;background:var(--ink);border-radius:3px;pointer-events:none;z-index:4}
+.catalog-before::before{top:-5px}
+.catalog-after::after{bottom:-5px}
+@media(max-width:600px){
+ .catalog-summary .catalog-status{max-width:33%;font-size:11px}
+ .book-fold > .catalog-summary,.catalog-series > .catalog-summary{gap:7px;padding:11px 9px}
+ .series-body,.book-fold-body{padding:10px}
+}
+
 </style></head><body>
 <header><div class="brand"><h1>학습 설계 <small id="buildVersion">불러오는 중</small></h1><div class="brand-actions"><span class="save-status" id="saveStatus"></span><span id="bellSlot"></span></div></div><nav id="nav" aria-label="주요 화면"></nav></header>
 <main id="app"><section>프로그램을 불러오는 중입니다.</section></main><dialog id="dlg"></dialog><div id="contextVeil" hidden></div><div id="contextMenu" role="menu" aria-label="항목 편집 메뉴" hidden></div><div id="toast" role="status" aria-live="polite" hidden></div>
@@ -222,7 +250,7 @@ function typeSettings(id){let p=proj(),t=typ(p,id);if(!t)return;let course=isLec
  Object.assign(t,{minutes:a,bookMinutes:b,repeatGap:g,timeConfigured:true});return true
  })
 }
-function typeSettingsHeader(t){return '<div class="row type-settings-header"><b class="grow">'+esc(t.name)+'</b>'+ib('settings','유형 설정',"typeSettings('"+t.id+"')")+ib('plus','교재',"editBook(null,'"+t.id+"')")+'</div><div class="type-time-summary"><span>'+esc(typeTimeSummary(t))+'</span><span>회독 간격 '+repeatGap(t)+'일</span>'+(!t.timeConfigured?'<small>기본값 확인 권장</small>':'')+'</div>'}
+function typeSettingsHeader(t,p=proj()){return '<div class="row type-settings-header" data-order-header><b class="grow catalog-handle" '+objAttrs('type',t.id,p.id)+' tabindex="0">'+esc(t.name)+'</b>'+ib('settings','유형 설정',"typeSettings('"+t.id+"')")+ib('plus','교재',"editBook(null,'"+t.id+"')")+'</div><div class="type-time-summary"><span>'+esc(typeTimeSummary(t))+'</span><span>회독 간격 '+repeatGap(t)+'일</span>'+(!t.timeConfigured?'<small>기본값 확인 권장</small>':'')+'</div>'}
 function bookTimeEstimate(p,b){let t=typ(p,b.type),n=planningVolume(b),r=b.repeat||t.repeat||1;if(!n)return 0;let total=0;for(let i=1;i<=r;i++)total+=n*typeMinutes(t,lectureModeForBook(p,b,i));return total}
 
 const fixedLimit=(p,u)=>Math.max(0,num(p.fixedTargets?.[u]??0));
@@ -378,7 +406,7 @@ function buildWeek(w,ids,from=today(),previewRanks=null){
         let {t,g}=lane;
         if(!L.cap(t,g))return false;
         if(L.mode==='direct'&&(L.counts.get(t.id)||0)>=pace.get(t.id))return false;
-        const candidates=p.books.filter(b=>b.type===t.id&&(rank===null||(previewRanks.get(b.id)??2)===rank)&&eligibleBook(b,g,dt)&&prerequisiteMet(p,b)&&!old.some(x=>x.book===b.id)&&(allocated.get(b.id)||0)<target(p,b)).sort((a,b)=>(a.stage||1)-(b.stage||1)||a.priority-b.priority||difficultyDistance(a,g)-difficultyDistance(b,g));
+        const candidates=p.books.filter(b=>b.type===t.id&&(rank===null||(previewRanks.get(b.id)??2)===rank)&&eligibleBook(b,g,dt)&&prerequisiteMet(p,b)&&!old.some(x=>x.book===b.id)&&(allocated.get(b.id)||0)<target(p,b)).sort((a,b)=>(a.stage||1)-(b.stage||1)||(p.catalogBookOrder?.includes(t.id)?difficultyDistance(a,g)-difficultyDistance(b,g)||p.books.indexOf(a)-p.books.indexOf(b):a.priority-b.priority||difficultyDistance(a,g)-difficultyDistance(b,g)));
         let b,used,n,pass,from,method;
         for(let candidate of candidates){
           let set=occupied.get(candidate.id),i=nextFree.get(candidate.id)||0;while(set.has(i))i++;
@@ -399,7 +427,7 @@ function buildWeek(w,ids,from=today(),previewRanks=null){
       // use today's real-ready confirmed books first, then other confirmed books,
       // then estimated books, across all tracks sharing the same daily ledger.
       if(L.mode!=='direct'){
-        const offset=lanes.length?d%lanes.length:0;
+        const offset=lanes.length&&!p.catalogTypeOrder?d%lanes.length:0;
         lanes=[...lanes.slice(offset),...lanes.slice(0,offset)].sort((a,b)=>(b.g.kind==='focus')-(a.g.kind==='focus'));
       }
       for(let rank of previewRanks?[0,1,2]:[null]){
@@ -564,20 +592,21 @@ const validId=s=>typeof s==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(s);
 function validBackup(x){
  if(!x||x.version!==1||!Array.isArray(x.projects)||!Array.isArray(x.tasks)||!Array.isArray(x.scores)||!x.weeks||!x.months||!x.settings)return false;
  const ids=a=>Array.isArray(a)&&a.every(o=>o&&validId(o.id))&&new Set(a.map(o=>o.id)).size===a.length;
+ if(x.bookOpen!==undefined&&(!Array.isArray(x.bookOpen)||!x.bookOpen.every(k=>typeof k==='string')))return false;
  if(x.groups&&(!ids(x.groups)||!x.groups.every(g=>typeof g.name==='string'&&/^\d{4}-\d\d-\d\d$/.test(g.start)&&/^\d{4}-\d\d-\d\d$/.test(g.end)&&g.start<=g.end)))return false;
  if(x.notifications&&(!ids(x.notifications)||!x.notifications.every(n=>['release','daily','weekly','monthly','duplicate'].includes(n.kind)&& (n.kind!=='duplicate'||validId(n.pid)&&validId(n.bid)&&validId(n.eid)&&(n.allowed===undefined||typeof n.allowed==='boolean'))&&typeof n.key==='string'&&typeof n.title==='string'&&typeof n.detail==='string'&&typeof n.due==='string')))return false;
  if(x.quotes&&(!ids(x.quotes)||!x.quotes.every(q=>typeof q.text==='string'&&/^\d{4}-\d\d-\d\d$/.test(q.date))))return false;
  if(!ids(x.projects)||!ids(x.tasks)||!ids(x.scores))return false;
- return x.projects.every(p=>typeof p.name==='string'&&/^\d{4}-\d\d-\d\d$/.test(p.start)&&/^\d{4}-\d\d-\d\d$/.test(p.end)&&p.start<=p.end&&(!p.mockPlan||validMockConfig(p.mockPlan,ids))&&ids(p.types)&&ids(p.books)&&ids(p.blocks)&&(!p.notes||ids(p.notes))&&(!p.palette||ids(p.palette))&&p.types.every(t=>typeof t.unit==='string'&&Number(t.max)>0&&Number(t.minutes)>0&&(t.bookMinutes==null||Number(t.bookMinutes)>0&&Number(t.bookMinutes)<=10000)&&(t.repeatGap==null||Number.isInteger(t.repeatGap)&&t.repeatGap>=0&&t.repeatGap<=3650))&&p.books.every(b=>p.types.some(t=>t.id===b.type))&&p.blocks.every(b=>b.type==='__density'||p.types.some(t=>t.id===b.type)))&&x.tasks.every(t=>x.projects.some(p=>p.id===t.project)&&Number(t.qty)>0&&(!t.mock||(validId(t.mockId)&&typeof t.mockName==='string'&&Number.isInteger(t.pass)&&t.pass>0)));
+ return x.projects.every(p=>typeof p.name==='string'&&/^\d{4}-\d\d-\d\d$/.test(p.start)&&/^\d{4}-\d\d-\d\d$/.test(p.end)&&p.start<=p.end&&(p.catalogTypeOrder===undefined||typeof p.catalogTypeOrder==='boolean')&&(p.catalogBookOrder===undefined||Array.isArray(p.catalogBookOrder)&&p.catalogBookOrder.every(validId))&&(!p.mockPlan||validMockConfig(p.mockPlan,ids))&&ids(p.types)&&ids(p.books)&&ids(p.blocks)&&(!p.notes||ids(p.notes))&&(!p.palette||ids(p.palette))&&p.types.every(t=>typeof t.unit==='string'&&Number(t.max)>0&&Number(t.minutes)>0&&(t.bookMinutes==null||Number(t.bookMinutes)>0&&Number(t.bookMinutes)<=10000)&&(t.repeatGap==null||Number.isInteger(t.repeatGap)&&t.repeatGap>=0&&t.repeatGap<=3650))&&p.books.every(b=>p.types.some(t=>t.id===b.type))&&p.blocks.every(b=>b.type==='__density'||p.types.some(t=>t.id===b.type)))&&x.tasks.every(t=>x.projects.some(p=>p.id===t.project)&&Number(t.qty)>0&&(!t.mock||(validId(t.mockId)&&typeof t.mockName==='string'&&Number.isInteger(t.pass)&&t.pass>0)));
 }
 Object.assign(paths,{copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/>',trash:'<path d="M3 6h18M9 6V3h6v3m-9 0 1 15h10l1-15M10 10v7m4-7v7"/>',archive:'<rect x="3" y="3" width="18" height="5" rx="1"/><path d="M5 8v13h14V8M9 13h6"/>',more:'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',up:'<path d="m6 10 6-6 6 6M12 4v16"/>',down:'<path d="m6 14 6 6 6-6M12 4v16"/>',undo:'<path d="m9 5-6 6 6 6M3 11h12a6 6 0 0 1 6 6"/>',redo:'<path d="m15 5 6 6-6 6m6-6H9a6 6 0 0 0-6 6"/>',split:'<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="m8 8 13 13M8 16 21 3"/>',move:'<path d="m9 5 3-3 3 3m-3-3v20m-3-3 3 3 3-3M5 9l-3 3 3 3m-3-3h20m-3-3 3 3-3 3"/>',calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/>',search:'<circle cx="10" cy="10" r="6"/><path d="m14 14 6 6"/>',checkCircle:'<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',circle:'<circle cx="12" cy="12" r="9"/>',clipboard:'<rect x="5" y="5" width="14" height="16" rx="2"/><rect x="9" y="2" width="6" height="6" rx="1"/><path d="M9 12h6m-6 4h6"/>',paste:'<rect x="6" y="6" width="12" height="15" rx="2"/><path d="M9 6V3h6v3M9 12h6m-6 4h6"/>',flask:'<path d="M9 3h6m-5 0v7L4 20h16l-6-10V3M7 15h10"/>',lock:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',magnet:'<path d="M5 4v10a7 7 0 0 0 14 0V4h-5v10a2 2 0 1 1-4 0V4zM5 8h5m4 0h5"/>',calendarDay:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m5 5h3"/>',x:'<path d="m6 6 12 12M18 6 6 18"/>'});
 function iconButton(i,js,label,extra=''){return `<button class="icon-btn ${extra}" aria-label="${esc(label)}" title="${esc(label)}" onclick="${js}">${icon(i)}</button>`}
 function objAttrs(kind,id,pid=''){return `data-kind="${kind}" data-id="${id}"${pid?` data-pid="${pid}"`:''}`}
-function objectFor(kind,id,pid=selected){let p=S.projects.find(p=>p.id===pid)||proj();if(kind==='project')return S.projects.find(p=>p.id===id);if(kind==='score')return S.scores.find(s=>s.id===id);if(!p)return null;return ({note:p.notes,type:p.types,book:p.books,block:p.blocks,palette:p.palette}[kind]||[]).find(x=>x.id===id)}
+function objectFor(kind,id,pid=selected){let p=S.projects.find(p=>p.id===pid)||proj();if(kind==='project')return S.projects.find(p=>p.id===id);if(kind==='score')return S.scores.find(s=>s.id===id);if(!p)return null;if(kind==='series'){let b=p.books.find(b=>b.seriesId===id);return b?{id,name:b.seriesName||b.name}:null}return ({note:p.notes,type:p.types,book:p.books,block:p.blocks,palette:p.palette}[kind]||[]).find(x=>x.id===id)}
 function objectLabel(o){return o?.name||o?.title||'항목'}
 function selectProject(pid){if(pid)selected=pid}
-function editObject(kind,id,pid){selectProject(pid);if(kind==='project')editProject(id);else if(kind==='note')editNote(id);else if(kind==='type')editType(id);else if(kind==='book')editBook(id);else if(kind==='palette')editPalette(id);else if(kind==='block')editBlock(id);else if(kind==='score')score(pid,id)}
-function cloneProject(source){let p=structuredClone(source),map=new Map();p.id=uid();p.name+=' 복제';if(p.mockPlan)p.mockPlan.exams=p.mockPlan.exams.map(e=>({...e,id:uid()}));p.archived=false;p.firstPlan=false;p.autoStart=p.start>today();p.notesMigrated=true;for(const t of p.types){let id=uid();map.set(t.id,id);t.id=id}for(const b of p.books){b.id=uid();b.type=b.type===DENSITY?DENSITY:map.get(b.type);b.excluded=false}for(const b of p.blocks){b.id=uid();b.type=b.type===DENSITY?DENSITY:map.get(b.type)}for(const n of p.notes)n.id=uid();for(const a of p.palette)a.id=uid();return p}
+function editObject(kind,id,pid){selectProject(pid);if(kind==='project')editProject(id);else if(kind==='note')editNote(id);else if(kind==='type')editType(id);else if(kind==='series')editSeries(id);else if(kind==='book')editBook(id);else if(kind==='palette')editPalette(id);else if(kind==='block')editBlock(id);else if(kind==='score')score(pid,id)}
+function cloneProject(source){let p=structuredClone(source),map=new Map();p.id=uid();p.name+=' 복제';if(p.mockPlan)p.mockPlan.exams=p.mockPlan.exams.map(e=>({...e,id:uid()}));p.archived=false;p.firstPlan=false;p.autoStart=p.start>today();p.notesMigrated=true;for(const t of p.types){let id=uid();map.set(t.id,id);t.id=id}if(p.catalogBookOrder)p.catalogBookOrder=p.catalogBookOrder.map(id=>map.get(id)).filter(Boolean);for(const b of p.books){b.id=uid();b.type=b.type===DENSITY?DENSITY:map.get(b.type);b.excluded=false}for(const b of p.blocks){b.id=uid();b.type=b.type===DENSITY?DENSITY:map.get(b.type)}for(const n of p.notes)n.id=uid();for(const a of p.palette)a.id=uid();return p}
 function copyObject(kind,id,pid){let o=objectFor(kind,id,pid);if(!o)return;clipboard={kind,object:structuredClone(o),pid:pid||selected};if(['book','block'].includes(kind))clipboard.track=structuredClone(typ(S.projects.find(p=>p.id===clipboard.pid)||proj(),o.type));closeContext();toast('복사했습니다. 붙여넣기를 선택하세요.');render()}
 function duplicateObject(kind,id,pid){const o=objectFor(kind,id,pid);if(!o)return;selectProject(pid);insertObject({kind,object:structuredClone(o),pid:pid||selected,track:['book','block'].includes(kind)?structuredClone(typ(proj(),o.type)):null},true)}
 function pasteObject(){if(!clipboard)return toast('복사한 항목이 없습니다.');insertObject(clipboard,false)}
@@ -612,16 +641,18 @@ function deleteObject(kind,id,pid){let o=objectFor(kind,id,pid);if(!o)return;sel
 let contextData=null;
 function closeContext(){let el=$('contextMenu');if(el)el.hidden=true;let veil=$('contextVeil');if(veil)veil.hidden=true;contextData=null}
 function contextAction(action){let c=contextData;if(!c)return;closeContext();let {kind,id,pid}=c;
- if(action==='edit')editObject(kind,id,pid);if(action==='bookDetails'){selectProject(pid);editBookDetails(id)};if(action==='unit')moveUnit(id);if(action==='copy')copyObject(kind,id,pid);if(action==='duplicate')duplicateObject(kind,id,pid);if(action==='delete')deleteObject(kind,id,pid);if(action==='archive')archiveProject(id);if(action==='up')move(id,-1);if(action==='down')move(id,1);if(action==='split'){selectedBlock=id;splitDate()};if(action==='exclude')queueBook(pid,id,'exclude')
+ if(action==='edit')editObject(kind,id,pid);if(action==='bookDetails'){selectProject(pid);editBookDetails(id)};if(action==='unit')moveUnit(id);if(action==='copy')copyObject(kind,id,pid);if(action==='duplicate')duplicateObject(kind,id,pid);if(action==='delete')deleteObject(kind,id,pid);if(action==='archive')archiveProject(id);if(action==='up')move(id,-1);if(action==='down')move(id,1);if(action==='typeSettings'){selectProject(pid);typeSettings(id)}if(action==='catalogUp'||action==='catalogDown')moveCatalog(pid,kind,id,action==='catalogUp'?-1:1);if(action==='split'){selectedBlock=id;splitDate()};if(action==='exclude')queueBook(pid,id,'exclude')
 }
 function openContext(kind,id,pid,x,y){
  let o=objectFor(kind,id,pid);if(!o)return;selectProject(pid);if(kind==='block'){selectedBlock=id;selectedTrack=o.type;cursorDate=cursorDate&&cursorDate>=o.start&&cursorDate<=o.end?cursorDate:o.start;refreshBlockSelection()}
  contextData={kind,id,pid:pid||selected};
- const actions=[['edit','edit','수정'],...(['score'].includes(kind)?[]:[['copy','copy','복사'],['duplicate','plus','복제']])];
+ const actions=[['edit','edit','수정'],...(['score','series'].includes(kind)?[]:[['copy','copy','복사'],['duplicate','plus','복제']])];
  if(kind==='project'){actions.push(['unit','folder','유닛 이동'],['up','up','앞으로 이동'],['down','down','뒤로 이동'],['archive','archive',o.archived?'보관 해제':'보관'])}
  if(kind==='block')actions.push(['split','split','선택 날짜에서 분할']);
  if(kind==='book')actions.push(['bookDetails','book','권별 정보'],['exclude','archive','제외 예약']);
- actions.push(['delete','trash','삭제']);
+ if(kind==='type')actions.push(['typeSettings','settings','유형 설정']);
+ if(['type','book','series'].includes(kind))actions.push(['catalogUp','up','위로 이동'],['catalogDown','down','아래로 이동']);
+ if(kind!=='series')actions.push(['delete','trash','삭제']);
  let el=$('contextMenu');el.innerHTML=`<div class="context-name">${esc(objectLabel(o))}</div>`+actions.map(([a,i,n])=>`<button type="button" role="menuitem" onclick="contextAction('${a}')">${icon(i)}<span>${esc(n)}</span></button>`).join('');
  $('contextVeil').hidden=false;el.hidden=false;let r=el.getBoundingClientRect();el.style.left=Math.max(8,Math.min(x-15,(window.innerWidth||innerWidth)-r.width-8))+'px';el.style.top=Math.max(8,Math.min(y+8,(window.innerHeight||innerHeight)-r.height-8))+'px';el.querySelector('button')?.focus({preventScroll:true})
 }
@@ -668,14 +699,19 @@ function bindDrag(){
  const root=$('app');let gesture=null,pointers=new Map(),pinch=null,holdTimer=0,frame=0,suppressUntil=0;
  const clock=()=>Date.now();
  const clearHold=()=>{clearTimeout(holdTimer);holdTimer=0};
- function removeGhost(g){g?.ghost?.remove();g?.preview?.remove();g?.el?.classList.remove('drag-source','held');g?.target?.classList.remove('drop-target')}
+ function removeGhost(g){g?.ghost?.remove();g?.preview?.remove();g?.el?.classList.remove('drag-source','held');g?.target?.classList.remove('drop-target','catalog-before','catalog-after')}
  function cleanup(){clearHold();if(frame)cancelAnimationFrame(frame);frame=0;removeGhost(gesture);gesture=null;pinch=null;pointers.clear()}
- function beginPreview(g){if(g.ghost)return;let ghost=document.createElement('div');ghost.className='drag-ghost';ghost.textContent=g.el?.textContent?.trim().slice(0,70)||'이동';document.body.appendChild(ghost);g.ghost=ghost;g.el?.classList.add('drag-source')}
+ function beginPreview(g){if(g.ghost)return;let ghost=document.createElement('div');ghost.className='drag-ghost';ghost.textContent=(g.order?g.el?.querySelector?.('.catalog-name')?.textContent||g.el?.textContent:g.el?.textContent)?.trim().slice(0,70)||'이동';document.body.appendChild(ghost);g.ghost=ghost;g.el?.classList.add('drag-source')}
  function preview(g,x,y){
   beginPreview(g);g.ghost.style.left=x+'px';g.ghost.style.top=(y-34)+'px';
   let hit=document.elementFromPoint(x,y),lane=hit?.closest('[data-track]'),target=hit?.closest('[data-reorder]');
   if(g.kind==='project'){
    if(g.target!==target){g.target?.classList.remove('drop-target');target?.classList.add('drop-target');g.target=target}
+  }else if(g.order){
+   let drop=catalogDrop(g.order,hit,y);
+   if(g.target)g.target.classList.remove('catalog-before','catalog-after');
+   g.target=drop?.node||null;g.drop=drop;
+   if(g.target)g.target.classList.add(drop.after?'catalog-after':'catalog-before');
   }else if(g.kind==='block'||g.kind==='palette'){
    let p=proj();if(!p)return;let b=g.kind==='block'?p.blocks.find(b=>b.id===g.id):null,sourceLane=b&&document.querySelector(`[data-track="${b.type}"]`);if(g.edge)lane=sourceLane;
    if(!lane){g.preview?.remove();g.preview=null;g.geometry=null;return}
@@ -686,7 +722,7 @@ function bindDrag(){
   }
  }
  function edgeLoop(){if(!gesture||gesture.state!=='drag'){frame=0;return}let g=gesture,tl=$('timeline');if(tl&&(g.kind==='block'||g.kind==='palette')){let r=tl.getBoundingClientRect(),x=g.lastX,y=g.lastY;if(y>=r.top-35&&y<=r.bottom+35){let dx=x>r.right-45?Math.min(18,(x-r.right+45)/2):x<r.left+150?-Math.min(18,(r.left+150-x)/2):0;if(dx){let prev=tl.scrollLeft;tl.scrollLeft+=dx;if(tl.scrollLeft!==prev)preview(g,x,y)}let dy=y>r.bottom-30?12:y<r.top+35?-12:0;if(dy)tl.scrollTop+=dy}}
-  else if(g.kind==='project'&&typeof window!=='undefined'){if(g.lastY<60)window.scrollBy(0,-12);if(g.lastY>innerHeight-55)window.scrollBy(0,12);preview(g,g.lastX,g.lastY)}frame=requestAnimationFrame(edgeLoop)
+  else if((g.kind==='project'||g.order)&&typeof window!=='undefined'){let top=g.order?(document.querySelector('header')?.getBoundingClientRect().bottom||0)+36:60;if(g.lastY<top)window.scrollBy(0,-12);else if(g.lastY>innerHeight-55)window.scrollBy(0,12);preview(g,g.lastX,g.lastY)}frame=requestAnimationFrame(edgeLoop)
  }
  function pointerDown(e){
   if(e.button!==0&&e.pointerType!=='touch')return;
@@ -701,7 +737,7 @@ function bindDrag(){
   if(pointers.size!==1)return;
   let kind=el?.dataset.kind,id=el?.dataset.id,pid=el?.dataset.pid;
   if(kind==='type'&&tl&&!el.dataset.block){/* sticky track label still has context */}
-  gesture={el,kind,id,pid,tl:!!tl,edge:e.target.dataset.edge,pointer:e.pointerId,state:'pending',x:e.clientX,y:e.clientY,lastX:e.clientX,lastY:e.clientY,started:clock(),scrollX:tl?.scrollLeft||0,scrollY:tl?.scrollTop||0,winY:window.scrollY||0,tableScroll:el?.closest('.scroll'),tableX:el?.closest('.scroll')?.scrollLeft||0,dayAtDown:0};
+  gesture={el,kind,id,pid,order:el?.classList.contains('catalog-handle')?catalogDescriptor(el.closest('[data-order-kind]')):null,tl:!!tl,edge:e.target.dataset.edge,pointer:e.pointerId,state:'pending',x:e.clientX,y:e.clientY,lastX:e.clientX,lastY:e.clientY,started:clock(),scrollX:tl?.scrollLeft||0,scrollY:tl?.scrollTop||0,winY:window.scrollY||0,tableScroll:el?.closest('.scroll'),tableX:el?.closest('.scroll')?.scrollLeft||0,dayAtDown:0};
   if(kind==='block'){let lane=el.closest('[data-track]');gesture.dayAtDown=(e.clientX-lane.getBoundingClientRect().left)/zoom;}
   if(el)holdTimer=setTimeout(()=>{if(gesture?.state==='pending'){gesture.state='held';el.classList.add('held');if(kind==='block')selectBlock(id);suppressUntil=clock()+600;try{el.setPointerCapture(e.pointerId)}catch{}}},470)
  }
@@ -711,7 +747,7 @@ function bindDrag(){
   let g=gesture;if(!g||g.pointer!==e.pointerId)return;let dx=e.clientX-g.x,dy=e.clientY-g.y,dist=Math.hypot(dx,dy);g.lastX=e.clientX;g.lastY=e.clientY;if(dist<6&&g.state==='pending'||dist<5&&g.state==='held')return;
   if(g.state==='pending'||g.state==='held'){
    let held=g.state==='held';clearHold();
-   if(g.kind==='block'||g.kind==='palette'||g.kind==='project'&&held){g.state='drag';closeContext();try{root.setPointerCapture(e.pointerId)}catch{}beginPreview(g);frame=requestAnimationFrame(edgeLoop)}
+   if(g.kind==='block'||g.kind==='palette'||(g.kind==='project'||g.order)&&held){g.state='drag';closeContext();try{root.setPointerCapture(e.pointerId)}catch{}beginPreview(g);frame=requestAnimationFrame(edgeLoop)}
    else{g.state='scroll';try{root.setPointerCapture(e.pointerId)}catch{}}
   }
   if(g.state==='drag'){e.preventDefault();preview(g,e.clientX,e.clientY)}
@@ -725,6 +761,7 @@ function bindDrag(){
   if(g.state==='held'){suppressUntil=clock()+500;removeGhost(g);openContext(g.kind,g.id,g.pid,e.clientX,e.clientY);return}
   if(g.state==='drag'){suppressUntil=clock()+500;let o=g.geometry,hit=document.elementFromPoint(e.clientX,e.clientY);removeGhost(g);
    if(g.kind==='project'){let to=hit?.closest('[data-reorder]')?.dataset.reorder;if(to)shiftTrackOrder(g.id,to)}
+   else if(g.order){let drop=catalogDrop(g.order,hit,e.clientY);if(drop)commitCatalog(g.order,drop.order,drop.after)}
    else if(g.kind==='palette'&&o)placeBlock(o.type,g.id,o.start);
    else if(g.kind==='block'&&o){let b=proj().blocks.find(x=>x.id===g.id);if(b&&validBlockMove(proj(),b,o)&&(o.start!==b.start||o.end!==b.end||o.type!==b.type))timelineChange(()=>{Object.assign(b,o);selectedBlock=b.id;selectedTrack=b.type;cursorDate=b.start})}
    return
@@ -734,7 +771,7 @@ function bindDrag(){
  root.addEventListener('pointerdown',pointerDown,true);
  window.addEventListener('pointermove',motion,{passive:false});window.addEventListener('pointerup',e=>finish(e),true);window.addEventListener('pointercancel',e=>finish(e,true),true);
  root.addEventListener('click',e=>{if(clock()<suppressUntil){e.preventDefault();e.stopImmediatePropagation()}},true);
- root.addEventListener('contextmenu',e=>{let el=e.target.closest('[data-kind]');if(!el)return;e.preventDefault();cleanup();suppressUntil=clock()+450;openContext(el.dataset.kind,el.dataset.id,el.dataset.pid,e.clientX,e.clientY)});
+ root.addEventListener('contextmenu',e=>{let el=e.target.closest('[data-kind]');if(!el)return;e.preventDefault();if(gesture?.order&&e.pointerType!=='mouse')return;cleanup();suppressUntil=clock()+450;openContext(el.dataset.kind,el.dataset.id,el.dataset.pid,e.clientX,e.clientY)});
  root.addEventListener('keydown',e=>{let el=e.target.closest('[data-kind]');if(el&&(e.key==='ContextMenu'||(e.shiftKey&&e.key==='F10'))){e.preventDefault();let r=el.getBoundingClientRect();openContext(el.dataset.kind,el.dataset.id,el.dataset.pid,r.left+r.width/2,r.top+r.height/2)}});
  window.addEventListener('blur',cleanup);
 }
@@ -759,7 +796,7 @@ function annualEstimate(p,t){let start=today()>p.start?today():p.start,expected=
  return {planned,done,remaining,capacity,days,rate:days?remaining/days:0,unregistered:Math.max(0,planned-registered)}
 }
 function tracksHTML(p){return `<section><div class="row heading"><h3 class="grow">연간 학습량 / 교재 유형</h3>${ib('plus','유형 추가','editType()')}</div><div class="row">${ib('folder','트랙 템플릿','templateMenu()')}${pasteButton(['type'])}</div><div class="scroll"><table><thead><tr><th>유형</th><th>예상 총량</th><th>등록량</th><th>완료</th><th>일일 최대량</th><th>단위 예상시간</th><th></th></tr></thead><tbody>${p.types.map(t=>{let bs=p.books.filter(b=>b.type===t.id&&!b.excluded);return `<tr ${objAttrs('type',t.id,p.id)} tabindex="0"><td><b>${esc(t.name)}</b></td><td>${t.count*t.volume*t.repeat} ${esc(t.unit)}</td><td>${bs.reduce((a,b)=>a+target(p,b),0)}</td><td>${bs.reduce((a,b)=>a+completed(b),0)}</td><td>${t.max}${modeOf(p)==='su'?' · '+numberText(suPer(t))+' SU':''}</td><td>${esc(typeTimeSummary(t))} · 간격 ${repeatGap(t)}일</td><td>${ib('settings','시간 / 간격',`typeSettings('${t.id}')`)} ${ib('edit','수정',`editType('${t.id}')`)}</td></tr>`}).join('')}</tbody></table></div></section><section><h3>남은 기간 검토</h3><p class="muted">트랙별 독립 상한을 기준으로 계산한 추정치입니다. 과목의 총 시간, 여러 트랙의 경합, 미확보 교재, 요일·난이도 조건은 실제 배정 결과에 영향을 줍니다.</p>${p.types.map(t=>{let e=annualEstimate(p,t);return `<div class="task"><div class="row"><b class="grow">${esc(t.name)}</b><span class="muted">${e.capacity<e.remaining?'용량 부족 가능성':'상한 내'}</span></div><div class="metrics small-metrics"><div><span class="muted">남은 학습량</span><strong>${e.remaining} ${esc(t.unit)}</strong></div><div><span class="muted">남은 정규일</span><strong>${e.days}일</strong></div><div><span class="muted">일평균 필요량</span><strong>${numberText(e.rate)}</strong></div></div><p class="muted">독립 상한 ${e.capacity} · 미등록 예상량 ${e.unregistered}</p></div>`}).join('')||'<p class="muted">트랙을 추가하세요.</p>'}</section>`}
-function booksHTML(p){let groups=p.types.map(t=>{let list=p.books.filter(b=>b.type===t.id);if(bookSort==='name')list.sort((a,b)=>a.name.localeCompare(b.name,'ko'));if(bookSort==='priority')list.sort((a,b)=>a.priority-b.priority);return `<section><div class="row heading"><h3 class="grow">${esc(t.name)}</h3>${ib('plus','교재',`editBook(null,'${t.id}')`)}</div>${list.map(b=>bookCard060(p,t,b)).join('')||'<p class="empty">등록된 교재 없음</p>'}</section>`}).join('');return `<div class="row filter-row">${searchBox('교재 검색')}<select aria-label="교재 정렬" onchange="bookSort=this.value;render()"><option value="original" ${bookSort==='original'?'selected':''}>등록순</option><option value="name" ${bookSort==='name'?'selected':''}>이름순</option><option value="priority" ${bookSort==='priority'?'selected':''}>우선순위</option></select>${pasteButton(['book'])}</div><div id="filteredContent">${groups||'<p class="empty">교재 유형을 먼저 추가하세요.</p>'}</div>`}
+function booksHTML(p){return '<div class="row filter-row">'+searchBox('교재 검색')+'<select aria-label="교재 정렬" onchange="bookSort=this.value;render()">'+[['original','사용자 순서'],['name','이름순'],['priority','우선순위']].map(([k,v])=>'<option value="'+k+'" '+(bookSort===k?'selected':'')+'>'+v+'</option>').join('')+'</select>'+pasteButton(['book'])+'</div><div id="filteredContent">'+(p.types.map(t=>'<section>'+catalogTypeHTML(p,t,bookSort)+'</section>').join('')||'<p class="empty">교재 유형을 먼저 추가하세요.</p>')+'</div>'}
 function recordHTML(p){let rows=Object.keys(S.weeks).sort().filter(w=>weekRows(w,p.id).length),recent=rows.slice(-12);return `<section><h3>누적 학습량</h3>${p.types.map(t=>{let bs=p.books.filter(b=>b.type===t.id),d=bs.reduce((a,b)=>a+completed(b),0),n=bs.filter(b=>!b.excluded).reduce((a,b)=>a+target(p,b),0),pct=n?Math.min(100,Math.round(d/n*100)):0;return `<div class="task"><div class="row"><b class="grow">${esc(t.name)}</b><b>${d} / ${n} ${esc(t.unit)}</b></div><progress max="100" value="${pct}"></progress><p class="muted">완료 기록은 제외 교재까지 보존합니다.</p></div>`}).join('')}</section><section><h3>주간 달성률</h3><div class="week-chart">${recent.map(w=>{let st=weekStats(w,p.id);return `<div class="chart-col"><b>${st.pct??0}%</b><div class="chart-bar"><span style="height:${st.pct??0}%"></span></div><small>${w.slice(5)}</small></div>`}).join('')||'<p class="muted">기록 없음</p>'}</div>${rows.reverse().map(w=>{let s=weekStats(w,p.id);return `<div class="row record-line"><span class="grow">${w} · ${S.weeks[w].closed?'마감':'진행 중'}</span><b>${s.d}/${s.n} · ${s.pct==null?'—':s.pct+'%'}</b></div>`}).join('')}</section><section><h3>모의고사 성적</h3>${scoreGraph(S.scores.filter(s=>s.project===p.id).sort((a,b)=>a.date.localeCompare(b.date)))}${S.scores.filter(s=>s.project===p.id).length?'':'<p class="muted">기록 없음</p>'}</section>`}
 
 // Test environment uses a distinct storage key and never writes live data.
@@ -825,8 +862,9 @@ function paletteInfo(a){return a?({steady:'정규 학습: 등록한 회독을 �
 function groupOf(p){return S.groups.find(g=>g.id===p?.groupId)}
 function statusOf(p,d=today()){return p.archived?'보관':d<p.start?'비활성 · 준비 중':d>p.end?'종료':'활성'}
 function migrate(){
- migrateLegacy();S.groups??=[];S.quotes??=[];S.settings.api??={url:'',enabled:false};S.notifications??=[];
+ migrateLegacy();if(!Array.isArray(S.bookOpen))S.bookOpen=[];S.groups??=[];S.quotes??=[];S.settings.api??={url:'',enabled:false};S.notifications??=[];
  for(let p of S.projects){
+  if(p.catalogBookOrder!=null&&!Array.isArray(p.catalogBookOrder))p.catalogBookOrder=[];
   let group=groupOf(p);if(group){p.start=group.start;p.end=group.end}
   p.mockPlan??={enabled:false,start:null,end:null,exams:[]};
   for(let t of p.types){
@@ -1067,7 +1105,7 @@ function weeklyLectureHTML(w){
  return '<section><h3>강의 공개 현황</h3><p class="muted">다음 주 계획을 확정하기 전에 실제로 공개된 강의 수를 확인하세요.</p>'+groups.map(({p,books})=>'<h4>'+esc(p.name)+'</h4>'+books.map(b=>'<div class="row task"><span class="grow"><b>'+esc(b.name)+'</b><br><span class="muted">'+esc(lectureAccessSummary(b))+'</span></span>'+btn('갱신',"editLectureRelease('"+b.id+"','"+p.id+"')")+'</div>').join('')).join('')+'</section>'
 }
 function projectDetail(p){
- let group=groupOf(p);return '<div class="project-title subject-section" style="--subject:'+safeColor(p.color)+'">'+title(p.name,'manage')+'<p class="muted">'+esc(group?group.name+' · ':'')+p.start+' ~ '+p.end+' · '+statusOf(p)+'</p></div><section><div class="row heading"><h3 class="grow">교재 및 강좌</h3>'+ib('image','커리큘럼 분석','openCurriculum()')+ib('plus','교재 추가','editBook()','primary')+'</div>'+(!p.books.length?'<p class="empty">교재를 등록하면 교재 유형과 학습 단위가 자동으로 연결됩니다.</p>':p.types.map(t=>typeSettingsHeader(t)+seriesHTML(p,t)).join(''))+'</section><div class="row heading"><h3 class="grow">가이드라인</h3>'+ib('timeline','전체 화면','openTimeline()')+'</div><div class="editor-inline">'+timelineHTML(p)+'</div><div class="tile-grid bottom-tiles">'+tile('calendar','연간 계획 미리보기',"go('annual')")+tile('clipboard','실전 모의고사',"go('mock')")+tile('settings','기본 정보',"go('basic')")+tile('note','노트',"go('notes')")+tile('feedback','학습 기록',"go('records')")+tile('tracks','트랙 배정 설정',"go('tracks')")+(S.settings.api.enabled?tile('feedback','AI 계획 검토','requestAI(proj())'):'')+'</div>'
+ let group=groupOf(p);return '<div class="project-title subject-section" style="--subject:'+safeColor(p.color)+'">'+title(p.name,'manage')+'<p class="muted">'+esc(group?group.name+' · ':'')+p.start+' ~ '+p.end+' · '+statusOf(p)+'</p></div><section><div class="row heading"><h3 class="grow">교재 및 강좌</h3>'+ib('image','커리큘럼 분석','openCurriculum()')+ib('plus','교재 추가','editBook()','primary')+'</div>'+(!p.types.length?'<p class="empty">교재를 등록하면 교재 유형과 학습 단위가 자동으로 연결됩니다.</p>':'<p class="muted catalog-help">교재를 누르면 펼쳐집니다. 교재 또는 유형 이름을 길게 눌러 순서를 변경하세요.</p>'+p.types.map(t=>catalogTypeHTML(p,t)).join(''))+'</section><div class="row heading"><h3 class="grow">가이드라인</h3>'+ib('timeline','전체 화면','openTimeline()')+'</div><div class="editor-inline">'+timelineHTML(p)+'</div><div class="tile-grid bottom-tiles">'+tile('calendar','연간 계획 미리보기',"go('annual')")+tile('clipboard','실전 모의고사',"go('mock')")+tile('settings','기본 정보',"go('basic')")+tile('note','노트',"go('notes')")+tile('feedback','학습 기록',"go('records')")+tile('tracks','트랙 배정 설정',"go('tracks')")+(S.settings.api.enabled?tile('feedback','AI 계획 검토','requestAI(proj())'):'')+'</div>'
 }
 function fitWidth(p){let w=typeof window==='undefined'?960:Math.min(960,window.innerWidth-36);return Math.max(.02,(w-134)/(diff(p.start,p.end)+1))}
 function fitTimeline(){fitZoom=true;zoom=fitWidth(proj());render();if($('timeline'))$('timeline').scrollLeft=0}
@@ -1199,8 +1237,84 @@ function remindOn(b){let start=releaseStart(b);return realDate(b.remindDate)?b.r
 function releaseFields(b){return field('출시 예정일 (선택)','brDate',bookReleaseDate(b||{}),'date')+'<small class="muted">월만 아는 경우 해당 월의 1일을 입력하세요. 출시 예정일 전에는 미리보기에서도 배정하지 않습니다. 하루 전 앱 내부 알림을 제공합니다.</small>'}
 function readRelease(b){let d=val('brDate');if(d&&!realDate(d))return alert('출시 예정일을 확인하세요.'),null;return {releaseKind:d?'exact':'unknown',releaseDate:d,releaseLabel:'',remindDate:'',available:d}}
 function moveUnit(id){let p=S.projects.find(p=>p.id===id);if(!p)return;modal('유닛 이동 · '+p.name,sel('이동할 유닛','mu',[['','독립 프로그램'],...S.groups.map(g=>[g.id,g.name])],p.groupId||'')+'<p class="muted">유닛에 편입하면 기간이 일치합니다. 독립 프로그램으로 이동할 때는 현재 기간을 유지합니다.</p>',()=>{let g=S.groups.find(g=>g.id===val('mu'));if(g&&(p.start!==g.start||p.end!==g.end)){if(!dateAllowed(p,g.start,g.end))return alert('배정 기록을 포함할 수 없는 기간입니다.'),false;if(p.blocks.length&&!confirm('가이드라인을 새 시작일로 이동하고 범위 밖을 자를까요?'))return false;resizeProject(p,g.start,g.end)}p.groupId=g?.id||'';return true})}
-function bookCard060(p,t,b){return '<div class="book-object task" data-filter="'+esc(b.name+' '+t.name+' '+ownershipText(b))+'" '+objAttrs('book',b.id,p.id)+' tabindex="0"><div class="row">'+ownershipIcon(b)+'<b class="grow">'+esc(b.name)+'</b>'+ib('edit','수정',"editBook('"+b.id+"')")+btn('권별 정보',"editBookDetails('"+b.id+"')")+'</div><p class="muted">'+(ownershipText(b)+(b.excluded?' · 배제':''))+' · '+(b.repeat||t.repeat)+'회독 · '+dayText(b)+(p.curriculum?' · '+(b.stage||1)+'단계':'')+'</p>'+lectureSummary(b,t)+(isLectureType(t.name)?'<div class="row lecture-access-line"><span class="grow muted">'+esc(lectureAccessSummary(b))+'</span>'+btn('강의 관리',"editLectureRelease('"+b.id+"')")+'</div>':'')+'<div class="book-amounts"><span>예상 <b>'+(b.expectedVolume??'—')+'</b> '+esc(t.unit)+'</span><span>확정 <b>'+(b.volume||'—')+'</b> '+esc(t.unit)+'</span></div><small class="muted">완료 '+completed(b)+' / '+target(p,b)+(planningVolume(b)?' · 예상 총 '+durationText(bookTimeEstimate(p,b)):'')+(b.releaseKind!=='unknown'?' · 출시 '+esc(releaseLabel(b)):'')+(b.status==='ready'&&!b.volume?' · 확정량 입력 후 배정':'')+'</small></div>'}
-function seriesHTML(p,t){let list=p.books.filter(b=>b.type===t.id),seen=new Set();return list.map(b=>{if(!b.seriesId)return bookCard060(p,t,b);if(seen.has(b.seriesId))return '';seen.add(b.seriesId);let bs=list.filter(x=>x.seriesId===b.seriesId).sort((a,b)=>a.seriesNo-b.seriesNo);return '<details class="series"><summary>'+ownershipIcon({status:bs.every(x=>x.status==='ready')?'ready':'planned'})+esc(b.seriesName||b.name)+' · '+bs.length+'권 <small class="muted">보유 '+bs.filter(x=>x.status==='ready').length+'권 / '+bs.length+'권</small></summary><div class="row heading"><span class="muted grow">권당 예상량 '+(b.expectedVolume??'미확정')+' '+esc(t.unit)+'</span>'+ib('edit','공통 설정',"editSeries('"+b.seriesId+"')")+'</div>'+bs.map(x=>bookCard060(p,t,x)).join('')+'</details>'}).join('')||'<p class="muted">교재 없음</p>'}
+// v0.7.2 — catalog presentation and ordering. Order is independent of
+// identities, series numbers and already-confirmed plan snapshots.
+function catalogGroups(p,tid){
+ const groups=[],byId=new Map();
+ for(const b of p.books.filter(b=>b.type===tid)){
+  if(!b.seriesId){groups.push({kind:'book',id:b.id,books:[b]});continue}
+  if(!byId.has(b.seriesId)){let g={kind:'series',id:b.seriesId,books:[]};byId.set(b.seriesId,g);groups.push(g)}
+  byId.get(b.seriesId).books.push(b);
+ }
+ if(!p.catalogBookOrder?.includes(tid))for(const g of groups)if(g.kind==='series')g.books.sort((a,b)=>(a.seriesNo||0)-(b.seriesNo||0));
+ return groups;
+}
+function catalogScope(tid,seriesId=''){return seriesId?'vol:'+tid+':'+seriesId:'books:'+tid}
+function orderInfo(p,kind,id){
+ if(kind==='type')return p.types.some(t=>t.id===id)?{pid:p.id,kind,id,scope:'types'}:null;
+ if(kind==='series'){let b=p.books.find(b=>b.seriesId===id);return b?{pid:p.id,kind,id,scope:catalogScope(b.type)}:null}
+ let b=p.books.find(b=>b.id===id);return kind==='book'&&b?{pid:p.id,kind,id,scope:catalogScope(b.type,b.seriesId)}:null;
+}
+function orderAttrs(p,kind,id){let o=orderInfo(p,kind,id);return o?'data-order-kind="'+esc(kind)+'" data-order-id="'+esc(id)+'" data-order-pid="'+esc(p.id)+'" data-order-scope="'+esc(o.scope)+'"':''}
+function catalogDescriptor(el){if(!el)return null;let d=el.dataset;return {pid:d.orderPid,kind:d.orderKind,id:d.orderId,scope:d.orderScope}}
+function catalogDrop(src,hit,y){
+ let node=hit?.closest('[data-order-kind]');
+ while(node){let to=catalogDescriptor(node);if(to.pid===src.pid&&to.scope===src.scope){
+  if(to.id===src.id&&to.kind===src.kind)return null;
+  let header=node.querySelector(':scope > [data-order-header]')||node,r=header.getBoundingClientRect();
+  return {node,order:to,after:y>r.top+r.height/2};
+ }node=node.parentElement?.closest('[data-order-kind]')}
+ return null;
+}
+function catalogPeers(p,src){
+ if(src.kind==='type')return p.types.map(t=>({kind:'type',id:t.id}));
+ const b=src.kind==='series'?p.books.find(b=>b.seriesId===src.id):book(p,src.id);
+ if(!b)return [];
+ return src.kind==='book'&&b.seriesId?catalogGroups(p,b.type).find(g=>g.kind==='series'&&g.id===b.seriesId).books.map(x=>({kind:'book',id:x.id})):catalogGroups(p,b.type);
+}
+function moveItem(list,i,j,after){let copy=list.slice(),[item]=copy.splice(i,1);copy.splice(j-(i<j?1:0)+(after?1:0),0,item);return copy}
+function reorderCatalog(p,src,dst,after){
+ let a=orderInfo(p,src.kind,src.id),b=orderInfo(p,dst.kind,dst.id);
+ if(!a||!b||src.pid!==p.id||dst.pid!==p.id||a.scope!==b.scope||src.scope!==a.scope||dst.scope!==b.scope)return false;
+ let peers=catalogPeers(p,a),i=peers.findIndex(x=>x.kind===a.kind&&x.id===a.id),j=peers.findIndex(x=>x.kind===b.kind&&x.id===b.id);
+ if(i<0||j<0||i===j)return false;
+ let moved=moveItem(peers,i,j,after);if(moved.every((x,k)=>x===peers[k]))return false;
+ if(a.kind==='type'){p.types=moved.map(x=>typ(p,x.id));p.catalogTypeOrder=true;return true}
+ let first=a.kind==='series'?p.books.find(b=>b.seriesId===a.id):book(p,a.id),tid=first.type,groups=catalogGroups(p,tid);
+ if(a.kind==='book'&&first.seriesId){let group=groups.find(g=>g.kind==='series'&&g.id===first.seriesId);group.books=moved.map(x=>book(p,x.id))}
+ else groups=moved;
+ let ordered=groups.flatMap(g=>g.books),k=0;
+ p.books=p.books.map(b=>b.type===tid?ordered[k++]:b);
+ p.catalogBookOrder=[...new Set([...(p.catalogBookOrder||[]),tid])];
+ return true;
+}
+function commitCatalog(src,dst,after){
+ let p=S.projects.find(p=>p.id===src.pid);
+ if(p&&reorderCatalog(p,src,dst,after)){if(page==='books')bookSort='original';save();render();toast('순서를 저장했습니다.');return true}return false;
+}
+function moveCatalog(pid,kind,id,step){
+ let p=S.projects.find(x=>x.id===pid),src=p&&orderInfo(p,kind,id);if(!src)return;
+ let peers=catalogPeers(p,src),i=peers.findIndex(x=>x.kind===kind&&x.id===id),target=peers[i+step];
+ if(target)commitCatalog(src,orderInfo(p,target.kind,target.id),step>0);
+}
+function foldKey(p,kind,id){return p.id+':'+kind+':'+id}
+function foldOpen(p,kind,id){return (S.bookOpen||[]).includes(foldKey(p,kind,id))}
+function toggleBookFold(event,summary){
+ event.preventDefault();let el=summary.parentElement,key=el.dataset.fold;
+ el.open=!el.open;
+ let keys=new Set(S.bookOpen||[]);if(el.open)keys.add(key);else keys.delete(key);
+ S.bookOpen=[...keys];save();
+}
+function foldSummary(p,kind,id,content){return '<summary data-order-header class="catalog-handle catalog-summary" '+objAttrs(kind,id,p.id)+' onclick="toggleBookFold(event,this)">'+content+'</summary>'}
+function catalogTypeHTML(p,t,sort='original'){return '<div class="catalog-type" '+orderAttrs(p,'type',t.id)+'>'+typeSettingsHeader(t,p)+seriesHTML(p,t,sort)+'</div>'}
+function bookCard060(p,t,b){
+ return '<details class="book-fold" data-fold="'+esc(foldKey(p,'book',b.id))+'" '+orderAttrs(p,'book',b.id)+' '+(foldOpen(p,'book',b.id)?'open':'')+' data-filter="'+esc(b.name+' '+t.name+' '+ownershipText(b))+'">'+foldSummary(p,'book',b.id,ownershipIcon(b)+'<span class="catalog-name">'+esc(b.name)+'</span><small class="catalog-status">'+esc(ownershipText(b)+(b.excluded?' · 배제':''))+'</small>')+'<div class="book-object book-fold-body"><div class="row book-actions"><span class="grow"></span>'+ib('edit','수정',"editBook('"+b.id+"')")+btn('권별 정보',"editBookDetails('"+b.id+"')")+'</div><p class="muted">'+(ownershipText(b)+(b.excluded?' · 배제':''))+' · '+(b.repeat||t.repeat)+'회독 · '+dayText(b)+(p.curriculum?' · '+(b.stage||1)+'단계':'')+'</p>'+lectureSummary(b,t)+(isLectureType(t.name)?'<div class="row lecture-access-line"><span class="grow muted">'+esc(lectureAccessSummary(b))+'</span>'+btn('강의 관리',"editLectureRelease('"+b.id+"')")+'</div>':'')+'<div class="book-amounts"><span>예상 <b>'+(b.expectedVolume??'—')+'</b> '+esc(t.unit)+'</span><span>확정 <b>'+(b.volume||'—')+'</b> '+esc(t.unit)+'</span></div><small class="muted">완료 '+completed(b)+' / '+target(p,b)+(planningVolume(b)?' · 예상 총 '+durationText(bookTimeEstimate(p,b)):'')+(b.releaseKind!=='unknown'?' · 출시 '+esc(releaseLabel(b)):'')+(b.status==='ready'&&!b.volume?' · 확정량 입력 후 배정':'')+'</small></div></details>';
+}
+function seriesHTML(p,t,sort='original'){let groups=catalogGroups(p,t.id);if(sort==='name')groups.sort((a,b)=>(a.books[0].seriesName||a.books[0].name).localeCompare(b.books[0].seriesName||b.books[0].name,'ko'));if(sort==='priority')groups.sort((a,b)=>Math.min(...a.books.map(x=>x.priority||0))-Math.min(...b.books.map(x=>x.priority||0)));return groups.map(g=>{
+ if(g.kind==='book')return bookCard060(p,t,g.books[0]);
+ let bs=g.books,b=bs[0],owned=bs.filter(x=>x.status==='ready').length;
+ return '<details class="series catalog-series" data-fold="'+esc(foldKey(p,'series',g.id))+'" '+orderAttrs(p,'series',g.id)+' '+(foldOpen(p,'series',g.id)?'open':'')+' data-filter="'+esc(t.name+' '+bs.map(x=>x.name+' '+ownershipText(x)).join(' '))+'">'+foldSummary(p,'series',g.id,ownershipIcon({status:owned===bs.length?'ready':'planned'})+'<span class="catalog-name">'+esc(b.seriesName||b.name)+' · '+bs.length+'권</span><small class="catalog-status">보유 '+owned+'권 / '+bs.length+'권</small>')+'<div class="series-body"><div class="row heading"><span class="muted grow">권당 예상량 '+(b.expectedVolume??'미확정')+' '+esc(t.unit)+'</span>'+ib('edit','공통 설정',"editSeries('"+b.seriesId+"')")+'</div>'+bs.map(x=>bookCard060(p,t,x)).join('')+'</div></details>';
+ }).join('')||'<p class="muted">교재 없음</p>'}
 function editSeries(id){let p=proj(),bs=p.books.filter(b=>b.seriesId===id),b=bs[0];if(!b)return;modal('시리즈 공통 설정',field('시리즈명','seriesName',b.seriesName,'text','required')+field('권당 예상 학습량','seriesEst',b.expectedVolume??'','number','min="1" max="100000"')+'<p class="muted">권별 확정량, 상태, 출시일, 회독, 기록은 수정하지 않습니다.</p>',()=>{let n=val('seriesName').trim();if(!n)return false;let amount=val('seriesEst')?Number(val('seriesEst')):null;if(amount!==null&&!positiveBookNumber(amount)||!expectedSectionsFit(p,b,amount))return alert('권당 예상량과 권별 예상 구간 합을 확인하세요.'),false;for(let x of bs){x.seriesName=n;x.name=n+' '+x.seriesNo+'권';x.expectedVolume=val('seriesEst')?num(val('seriesEst'),1):null}})}
 function refreshNotifications(){
  if(forecasting)return false;S.notifications??=[];let changed=syncDuplicateAlerts(),d=today(),keys=new Set(S.notifications.map(n=>n.key));
@@ -1426,7 +1540,7 @@ function revokeDuplicate(id){
  if(!n)return;n.allowed=false;n.resolved=false;n.read=false;refreshNotifications();save();if(!n.resolved)showDuplicateReview([id]);render();
 }
 
-migrate();showTheme();save();render();$('buildVersion').textContent='v0.7.1';if(typeof window!=='undefined'){bindDrag();$('contextVeil').addEventListener('click',closeContext);window.addEventListener('keydown',e=>{if(e.key==='Escape')closeContext()});let resizeTimer;window.addEventListener('resize',()=>{if(fitZoom&&['project','timeline'].includes(page)&&!$('dlg').open){clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{if(!$('dlg').open)render()},160)}});$('dlg').addEventListener('close',()=>{if($('dlg').contains(document.activeElement)&&document.activeElement?.matches?.('input,textarea,select'))document.activeElement.blur()})}
+migrate();showTheme();save();render();$('buildVersion').textContent='v0.7.2';if(typeof window!=='undefined'){bindDrag();$('contextVeil').addEventListener('click',closeContext);window.addEventListener('keydown',e=>{if(e.key==='Escape')closeContext()});let resizeTimer;window.addEventListener('resize',()=>{if(fitZoom&&['project','timeline'].includes(page)&&!$('dlg').open){clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{if(!$('dlg').open)render()},160)}});$('dlg').addEventListener('close',()=>{if($('dlg').contains(document.activeElement)&&document.activeElement?.matches?.('input,textarea,select'))document.activeElement.blur()})}
 let reminded='';function checkReminder(){if(refreshNotifications()){paintBell();if(page==='notifications'&&!$('dlg').open)render()}if(simDate)return;if(!duplicateDialogOpen()&&activateDue())render();let r=reminder(),key=today()+r;if(r&&key!==reminded&&!document.hidden&&!$('dlg').open){reminded=key;$('dlg').innerHTML='<h2 tabindex="-1" autofocus>'+esc(r)+'</h2><div class="row"><button class="primary" onclick="closeDialog();date=today();go(\''+(r.startsWith('일일')?'daily':'feedback')+'\')">이동</button><button onclick="closeDialog()">나중에</button></div>';showDialog()}};setInterval(checkReminder,60000);if(typeof document.addEventListener==='function')document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkReminder()});
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>reg.update()).catch(()=>{});
 
