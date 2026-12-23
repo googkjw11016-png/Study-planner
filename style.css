@@ -180,3 +180,13 @@ dialog:has(.book-register){width:min(94vw,720px);padding:22px;border-radius:17px
 .duplicate-actions{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;margin-top:13px}
 .duplicate-actions button{width:100%;min-height:44px}
 @media(max-width:370px){.duplicate-card .record-line>.muted{flex:0 0 76px}}
+
+/* v0.7.0: consistent type controls and compact time/interval summary. */
+.type-settings-header { margin-top: 18px; gap: 10px; flex-wrap: wrap; }
+.type-settings-header > b { min-width: 100px; overflow-wrap: anywhere; }
+.type-settings-header > button { flex: 0 0 auto; }
+.type-time-summary { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 16px; margin: 0 0 12px; color: var(--muted); font-size: .88rem; }
+.type-time-summary small { opacity: .85; }
+.lecture-access-line { flex-wrap: wrap; margin: 8px 0; }
+.lecture-access-line > button { flex: 0 0 auto; }
+#detailSections, #lrFields { margin-top: 12px; }
