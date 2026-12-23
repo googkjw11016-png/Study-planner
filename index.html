@@ -221,14 +221,48 @@ details[open] > .catalog-summary::before{transform:rotate(45deg);margin-top:-3px
  .series-body,.book-fold-body{padding:10px}
 }
 
+/* v0.7.3: home navigation and shared study calendar */
+:root{--home-card:#e3e3e3;--holiday-card:#d2d2d2;--vacation-card:#f0f0f0}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--home-card:#292929;--holiday-card:#525252;--vacation-card:#303030}}
+:root[data-theme=dark]{--home-card:#292929;--holiday-card:#525252;--vacation-card:#303030}
+nav:empty{display:none}
+.brand{align-items:center}
+#settingsSlot{display:inline-flex}
+#settingsSlot .icon-btn{width:44px;height:44px}
+.home{max-width:510px;margin:clamp(18px,5vh,48px) auto 0}
+.home h2{margin:0 0 22px}
+.home-mark{width:65px;height:65px;border-radius:19px;margin-bottom:10px}
+.home-mark svg{width:34px;height:34px}
+.home-grid{max-width:440px;margin:auto;gap:14px}
+.home-grid .tile{background:var(--home-card);color:var(--ink);border:1px solid var(--border);border-radius:18px;aspect-ratio:1}
+.home-grid .tile:active{background:var(--soft)}
+.home-grid .tile svg{width:40px;height:40px}
+.home-grid .tile b{font-size:clamp(15px,2.7vw,20px)}
+.study-calendar .month-nav{margin-bottom:18px}
+.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px}
+.cal-week{color:var(--muted);font-size:13px;text-align:center;padding:5px 0}
+.cal-day{width:100%;min-width:0;aspect-ratio:1.3;min-height:48px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;padding:5px 0;background:var(--bg);border:1px solid var(--border);border-radius:10px;text-align:center}
+.cal-day b{font-size:clamp(15px,2.5vw,22px);font-variant-numeric:tabular-nums}
+.cal-day small{font-size:clamp(10px,1.7vw,12px);white-space:nowrap;color:var(--ink)}
+.cal-day:disabled{opacity:.4;cursor:default}
+.cal-day.cal-today{border:2px solid var(--ink)}
+.cal-holiday{background:var(--holiday-card)}
+.cal-vacation{background:var(--vacation-card);border:1px dashed var(--muted)}
+.cal-legend{margin-top:16px;flex-wrap:wrap;font-size:13px}
+.cal-legend>span:not(.grow){display:flex;align-items:center;gap:6px}
+.cal-legend i{display:inline-block;width:16px;height:16px;border-radius:4px;border:1px solid var(--border)}
+.cal-legend i.cal-vacation{border:1px dashed var(--muted)}
+.date-kind{margin:-5px 4px 10px}
+@media(max-width:520px){.home-grid{gap:12px}.home-grid .tile svg{width:34px;height:34px}.cal-grid{gap:4px}.cal-day{border-radius:7px;min-height:46px}.cal-day small{font-size:10px}.cal-legend{gap:8px}}
+
 </style></head><body>
-<header><div class="brand"><h1>학습 설계 <small id="buildVersion">불러오는 중</small></h1><div class="brand-actions"><span class="save-status" id="saveStatus"></span><span id="bellSlot"></span></div></div><nav id="nav" aria-label="주요 화면"></nav></header>
+<header><div class="brand"><h1>학습 설계 <small id="buildVersion">불러오는 중</small></h1><div class="brand-actions"><span class="save-status" id="saveStatus"></span><span id="bellSlot"></span><span id="settingsSlot"></span></div></div><nav id="nav" aria-label="주요 화면"></nav></header>
 <main id="app"><section>프로그램을 불러오는 중입니다.</section></main><dialog id="dlg"></dialog><div id="contextVeil" hidden></div><div id="contextMenu" role="menu" aria-label="항목 편집 메뉴" hidden></div><div id="toast" role="status" aria-live="polite" hidden></div>
 <script>
 'use strict';
 let simDate='',liveSnapshot=null,forecasting=false,annualForecasting=false,simReturn=null;const LIVE_KEY='study-design-v1',TEST_KEY='study-design-test-v1';
 const $=id=>document.getElementById(id), esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])), uid=()=>Math.random().toString(36).slice(2)+Date.now().toString(36), day=d=>{let x=new Date(d+'T12:00:00');return x}, fmt=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`, today=()=>simDate||fmt(new Date()), add=(d,n)=>{let x=day(d);x.setDate(x.getDate()+n);return fmt(x)}, week=d=>add(d,-((day(d).getDay()+6)%7)), diff=(a,b)=>Math.round((day(b)-day(a))/86400000), num=(x,min=0)=>Math.max(min,Math.floor(Number(x)||0));
-const defaults=()=>({version:1,projects:[],tasks:[],weeks:{},scores:[],months:{},settings:{weekly:'22:00',monthly:'22:00',daily:'23:00'},weekSettings:{}});let S;try{S=JSON.parse(localStorage.getItem('study-design-v1'))||defaults()}catch{S=defaults()}let page='home', selected='', date=today();
+const defaults=()=>({version:1,projects:[],tasks:[],weeks:{},scores:[],months:{},settings:{weekly:'22:00',monthly:'22:00',daily:'23:00'},weekSettings:{},studyCalendar:{}});let S;try{S=JSON.parse(localStorage.getItem('study-design-v1'))||defaults()}catch{S=defaults()}let page='home', selected='', date=today();
 function save(){if(forecasting)return;try{localStorage.setItem(simDate?TEST_KEY:LIVE_KEY,JSON.stringify(simDate?{date:simDate,state:S}:S));showSaved()}catch(e){alert('저장 실패: 백업을 내려받으세요.')}}function go(p){rememberScroll();page=p;render(true)}function btn(t,js,cl=''){return `<button class="${cl}" onclick="${js}">${esc(t)}</button>`}function field(l,id,v='',type='text',extra=''){return `<label>${l}<input id="${id}" type="${type}" value="${esc(v)}" ${extra}></label>`}function sel(l,id,vals,v){return `<label>${l}<select id="${id}">${vals.map(x=>`<option value="${esc(x[0])}" ${String(x[0])===String(v)?'selected':''}>${esc(x[1])}</option>`).join('')}</select></label>`}function val(id){return $(id).value}function modal(title,html,fn){$('dlg').innerHTML=`<h2 tabindex="-1" autofocus class="dialog-title">${esc(title)}</h2><form id="mf">${html}<div class="row" style="margin-top:15px"><button class="primary" type="submit">저장</button><button type="button" onclick="closeDialog()">취소</button></div></form>`;$('mf').onsubmit=e=>{e.preventDefault();if(fn()!==false){closeDialog();save();render(false,true)}};showDialog()}function proj(){return S.projects.find(p=>p.id===selected)}function typ(p,id){return p.types.find(t=>t.id===id)}function book(p,id){return p.books.find(b=>b.id===id)}
 // Allocation mode and unit registry. Old projects retain their previous scheduling
 // until the user explicitly saves a new allocation mode.
@@ -245,12 +279,12 @@ const repeatGap=t=>Math.max(0,Math.min(3650,num(t.repeatGap)));
 const defaultTypeTime=name=>isLectureType(name)?60:5;
 function typeTimeSummary(t){return isLectureType(t.name)?'수강 + 교재 '+numberText(typeMinutes(t,'lecture'))+'분 / 교재만 '+numberText(typeMinutes(t,'book'))+'분':'단위당 '+numberText(typeMinutes(t))+'분'}
 function typeSettings(id){let p=proj(),t=typ(p,id);if(!t)return;let course=isLectureType(t.name);
- modal('유형 설정 · '+t.name,'<p class="muted">학습 단위: '+esc(t.unit)+' · 동일 유형의 모든 교재에 적용</p><div class="grid">'+field(course?'강의 수강 + 교재 (분 / '+esc(t.unit)+')':'기본 학습 시간 (분 / '+esc(t.unit)+')','ttMin',typeMinutes(t,'lecture'),'number','min="0.1" max="10000" step="0.1" required')+(course?field('교재만 학습 (분 / '+esc(t.unit)+')','ttBook',typeMinutes(t,'book'),'number','min="0.1" max="10000" step="0.1" required'):'')+field('회독 간격 (일)','ttGap',repeatGap(t),'number','min="0" max="3650" step="1" required')+'</div><p class="muted">0일은 연속 회독. 1일 이상은 전 회독 전체 완료 시점부터의 최소 간격입니다. 기존 확정 과제는 유지합니다.</p>',()=>{
+ modal('유형 설정 · '+t.name,'<p class="muted">학습 단위: '+esc(t.unit)+' · 동일 유형의 모든 교재에 적용</p><div class="grid">'+field(course?'강의 수강 + 교재 (분 / '+esc(t.unit)+')':'기본 학습 시간 (분 / '+esc(t.unit)+')','ttMin',typeMinutes(t,'lecture'),'number','min="0.1" max="10000" step="0.1" required')+(course?field('교재만 학습 (분 / '+esc(t.unit)+')','ttBook',typeMinutes(t,'book'),'number','min="0.1" max="10000" step="0.1" required'):'')+field('회독 간격 (일)','ttGap',repeatGap(t),'number','min="0" max="3650" step="1" required')+'</div>'+typeDaysFields(t,p)+'<p class="muted">0일은 연속 회독. 1일 이상은 전 회독 전체 완료 시점부터의 최소 간격입니다. 기존 확정 과제는 유지합니다.</p>',()=>{
  let a=Number(val('ttMin')),b=course?Number(val('ttBook')):null,g=Number(val('ttGap'));if(!(a>=.1&&a<=10000)||course&&!(b>=.1&&b<=10000)||!Number.isInteger(g)||g<0||g>3650)return alert('학습 시간과 회독 간격을 확인하세요.'),false;
- Object.assign(t,{minutes:a,bookMinutes:b,repeatGap:g,timeConfigured:true});return true
+ let days=readTypeDays();if(!days.length)return alert('배정 요일을 하나 이상 선택하세요.'),false;Object.assign(t,{minutes:a,bookMinutes:b,repeatGap:g,timeConfigured:true,days,dayReview:false});return true
  })
 }
-function typeSettingsHeader(t,p=proj()){return '<div class="row type-settings-header" data-order-header><b class="grow catalog-handle" '+objAttrs('type',t.id,p.id)+' tabindex="0">'+esc(t.name)+'</b>'+ib('settings','유형 설정',"typeSettings('"+t.id+"')")+ib('plus','교재',"editBook(null,'"+t.id+"')")+'</div><div class="type-time-summary"><span>'+esc(typeTimeSummary(t))+'</span><span>회독 간격 '+repeatGap(t)+'일</span>'+(!t.timeConfigured?'<small>기본값 확인 권장</small>':'')+'</div>'}
+function typeSettingsHeader(t,p=proj()){return '<div class="row type-settings-header" data-order-header><b class="grow catalog-handle" '+objAttrs('type',t.id,p.id)+' tabindex="0">'+esc(t.name)+'</b>'+ib('settings','유형 설정',"typeSettings('"+t.id+"')")+ib('plus','교재',"editBook(null,'"+t.id+"')")+'</div><div class="type-time-summary"><span>'+esc(typeTimeSummary(t))+'</span><span>회독 간격 '+repeatGap(t)+'일</span><span>배정 '+esc(typeDayText(t,p))+'</span>'+(t.dayReview?'<small>배정 요일 확인 필요</small>':'')+(!t.timeConfigured?'<small>기본값 확인 권장</small>':'')+'</div>'}
 function bookTimeEstimate(p,b){let t=typ(p,b.type),n=planningVolume(b),r=b.repeat||t.repeat||1;if(!n)return 0;let total=0;for(let i=1;i<=r;i++)total+=n*typeMinutes(t,lectureModeForBook(p,b,i));return total}
 
 const fixedLimit=(p,u)=>Math.max(0,num(p.fixedTargets?.[u]??0));
@@ -285,15 +319,28 @@ function renderUnits(){
 function editType(id){
   let p=proj(),t=typ(p,id),units=unitsOf(p);
   if(!units.length)return alert('기본 정보에서 학습 단위를 먼저 등록하세요.');
-  modal('교재 유형 / 트랙',`<div class="grid">${field('유형명','tn',t?.name||'','text','required')}${sel('학습 단위','tu',units.map(u=>[u,u]),t?.unit||units[0])}${field('대표 교재명','tr',t?.representative||'')}${field('대표 분량','tv',t?.volume||100,'number','min="1" required')}${field('예상 권수','tc',t?.count??1,'number','min="0" required')}${field('기본 회독','tt',t?.repeat||1,'number','min="1" required')}${field('일일 최대량','tm',t?.max||20,'number','min="1" required')}${field('단위당 예상 분 (강좌: 수강 + 교재)','ti',t?.minutes||5,'number','min="0.1" max="10000" step="0.1" required')+field('회독 간격 (일)','tg',repeatGap(t||{}),'number','min="0" max="3650" step="1" required')+'<div id="typeBookM">'+field('강좌 · 교재만 학습 (분/단위)','tbm',t?typeMinutes(t,'book'):20,'number','min="0.1" max="10000" step="0.1" required')+'</div>'}${modeOf(p)==='su'?sel('학습 부담 계수','tf',[[.6,'매우 낮음 · 0.6'],[.8,'낮음 · 0.8'],[1,'보통 · 1.0'],[1.2,'높음 · 1.2'],[1.5,'매우 높음 · 1.5']],coef(t||{})):''}</div>${modeOf(p)==='su'?'<p class="muted" id="suPreview"></p>':''}`,()=>{
+  modal('교재 유형 / 트랙',`<div class="grid">${field('유형명','tn',t?.name||'','text','required')}${sel('학습 단위','tu',units.map(u=>[u,u]),t?.unit||units[0])}${field('대표 교재명','tr',t?.representative||'')}${field('대표 분량','tv',t?.volume||100,'number','min="1" required')}${field('예상 권수','tc',t?.count??1,'number','min="0" required')}${field('기본 회독','tt',t?.repeat||1,'number','min="1" required')}${field('일일 최대량','tm',t?.max||20,'number','min="1" required')}${field('단위당 예상 분 (강좌: 수강 + 교재)','ti',t?.minutes||5,'number','min="0.1" max="10000" step="0.1" required')+field('회독 간격 (일)','tg',repeatGap(t||{}),'number','min="0" max="3650" step="1" required')+'<div id="typeBookM">'+field('강좌 · 교재만 학습 (분/단위)','tbm',t?typeMinutes(t,'book'):20,'number','min="0.1" max="10000" step="0.1" required')+'</div>'}${modeOf(p)==='su'?sel('학습 부담 계수','tf',[[.6,'매우 낮음 · 0.6'],[.8,'낮음 · 0.8'],[1,'보통 · 1.0'],[1.2,'높음 · 1.2'],[1.5,'매우 높음 · 1.5']],coef(t||{})):''}</div>${modeOf(p)==='su'?'<p class="muted" id="suPreview"></p>':''}${typeDaysFields(t,p)}`,()=>{
     if(t&&t.unit!==val('tu')&&p.books.some(b=>b.type===t.id))return alert('교재가 연결된 트랙의 단위는 변경할 수 없습니다.'),false;
-    let o={name:val('tn'),unit:val('tu'),representative:val('tr'),volume:num(val('tv'),1),count:num(val('tc')),repeat:num(val('tt'),1),max:num(val('tm'),1),minutes:Math.max(.1,Number(val('ti'))),timeConfigured:true,schema070:true,repeatGap:num(val('tg')),bookMinutes:isLectureType(val('tn').trim())?Number(val('tbm')):null,burden:$('tf')?Number(val('tf')):coef(t||{})};
+    let days=readTypeDays();if(!days.length)return alert('배정 요일을 하나 이상 선택하세요.'),false;let o={days,dayReview:false,name:val('tn'),unit:val('tu'),representative:val('tr'),volume:num(val('tv'),1),count:num(val('tc')),repeat:num(val('tt'),1),max:num(val('tm'),1),minutes:Math.max(.1,Number(val('ti'))),timeConfigured:true,schema070:true,repeatGap:num(val('tg')),bookMinutes:isLectureType(val('tn').trim())?Number(val('tbm')):null,burden:$('tf')?Number(val('tf')):coef(t||{})};
     if(t)Object.assign(t,o);else p.types.push({id:uid(),...o})
   });
   let syncCourse=()=>{let course=isLectureType(val('tn'));$('typeBookM').hidden=!course;$('tbm').disabled=!course;if(!t&&course&&Number(val('ti'))===5)$('ti').value=60};$('tn').oninput=syncCourse;syncCourse();
   if($('suPreview')){let update=()=>{$('suPreview').textContent='단위당 '+numberText(Math.max(0,Number(val('ti'))||0)/10*Number(val('tf')))+' SU'};$('ti').oninput=update;$('tf').onchange=update;update()}
 }
-const weekdays=['일','월','화','수','목','금','토']; const bookDays=b=>b?.days??[1,2,3,4,5,6]; const dayText=b=>bookDays(b).map(d=>weekdays[d]).join(' · ');
+const weekdays=['일','월','화','수','목','금','토'];
+const defaultDays=()=>[1,2,3,4,5,6];
+const cleanDays=a=>Array.isArray(a)?defaultDays().filter(d=>a.includes(d)):[];
+const typeDays=(t,p)=>!t?defaultDays():Array.isArray(t.days)?cleanDays(t.days):(()=>{let bs=p?.books?.filter(b=>b.type===t?.id)||[];return bs.length?defaultDays().filter(d=>bs.some(b=>(b.days??defaultDays()).includes(d))):defaultDays()})();
+const bookDays=(b,p)=>{let t=p&&typ(p,b?.type);return Array.isArray(t?.days)?typeDays(t,p):b?.days??defaultDays()};
+const typeDayText=(t,p)=>typeDays(t,p).map(d=>weekdays[d]).join(' · ')||'없음';
+function typeDaysFields(t,p){return '<fieldset><legend>배정 요일</legend><div class="daypick register-daypick">'+defaultDays().map(d=>'<label><input type="checkbox" id="td'+d+'" '+(typeDays(t,p).includes(d)?'checked':'')+'><span>'+weekdays[d]+'</span></label>').join('')+'</div><small class="muted">동일 유형의 모든 교재에 적용됩니다. 일요일은 보충 학습일입니다.</small>'+(t?.dayReview?'<p class="notice">기존 교재별 요일이 달라, 등록된 요일의 합집합으로 이전했습니다. 원하는 공통 요일을 확인해 주세요.</p>':'')+'</fieldset>'}
+const readTypeDays=()=>defaultDays().filter(d=>$('td'+d)?.checked);
+function migrateTypeDays(p,t){if(Array.isArray(t.days)){t.days=cleanDays(t.days);if(!t.days.length){t.days=defaultDays();t.dayReview=true}return}let bs=p.books.filter(b=>b.type===t.id),sets=bs.map(b=>cleanDays(b.days??defaultDays()));let union=defaultDays().filter(d=>sets.some(a=>a.includes(d)));t.days=bs.length&&union.length?union:defaultDays();t.dayReview=sets.some(a=>a.join(',')!==t.days.join(','))}
+function weekend(d){return [0,6].includes(day(d).getDay())}
+function specialKind(d){return !weekend(d)?S.studyCalendar?.[d]||'':''}
+const holidayMinutes=p=>p.holidayMinutes==null?Number(p.minutes):Number(p.holidayMinutes);
+const dayRatio=(p,d)=>specialKind(d)?holidayMinutes(p)/Math.max(1,Number(p.minutes)):1;
+
 const ownershipOptions=[['ready','보유'],['planned','미보유']];
 const ownershipStatus=b=>b?.status==='ready'?'ready':'planned';
 const ownershipText=b=>ownershipStatus(b)==='ready'?'보유':'미보유';
@@ -319,7 +366,7 @@ function positiveBookNumber(v,max=100000){return Number.isSafeInteger(v)&&v>=1&&
 function planningVolume(b){return b.volume>0?Number(b.volume):Number(b.expectedVolume)||0}
 function target(p,b){return planningVolume(b)*(b.repeat||typ(p,b.type)?.repeat||1)}function assigned(b){return S.tasks.filter(t=>t.book===b.id&&!t.cancelled&&!t.review).reduce((a,t)=>a+t.qty,0)}function completed(b){return S.tasks.filter(t=>t.book===b.id&&t.done&&!t.cancelled&&!t.review).reduce((a,t)=>a+t.qty,0)}// One daily ledger shared by all tracks. SU and minutes are separate limits.
 function ledger(p,dt){
-  const config=effective(p,week(dt)),mode=modeOf(p),counts=new Map(),unitCounts=new Map();let time=0,su=0;
+  const config=effective(p,week(dt),dt),mode=modeOf(p),counts=new Map(),unitCounts=new Map();let time=0,su=0;
   const cost=(t,q,task)=>({time:task?.estimatedMinutes??q*typeMinutes(t,task?.lectureMode),su:task?.estimatedSU??q*suPer(t,task?.lectureMode)});
   function use(t,q,c){time+=c.time;su+=c.su;counts.set(t.id,(counts.get(t.id)||0)+q);unitCounts.set(t.unit,(unitCounts.get(t.unit)||0)+q)}
   function cap(t,g,catchup=false){
@@ -332,7 +379,7 @@ function ledger(p,dt){
   return {mode,cap,fits,apply,counts};
 }
 function bookReleaseDate(b){return [b?.available,releaseStart(b||{})].filter(realDate).sort().at(-1)||''}
-function eligibleBook(b,g,dt,catchup=false){return b&&!b.excluded&&b.status==='ready'&&b.volume>0&&(catchup||bookDays(b).includes(day(dt).getDay()))&&(!bookReleaseDate(b)||bookReleaseDate(b)<=dt)}
+function eligibleBook(b,g,dt,catchup=false,p){return b&&!b.excluded&&b.status==='ready'&&b.volume>0&&(catchup||bookDays(b,p).includes(day(dt).getDay()))&&(!bookReleaseDate(b)||bookReleaseDate(b)<=dt)}
 // Only confirmed consecutive releases can enter a real plan. Forecasts
 // assume a weekly batch from the current date (or later known release date).
 function confirmedLectures(b){
@@ -345,7 +392,7 @@ function confirmedLectures(b){
  }
  return Math.min(count,n||100000,100000)
 }
-function weeklyLectureRate(b){return Math.min(100000,num(b?.lectureRelease?.perWeek))}
+function weeklyLectureRate(b){return Math.min(100000,num(b?.lectureRelease?.perWeek??3))}
 function lecturePublic(b,q,method){return method!=='lecture'||q<=confirmedLectures(b)}
 function lectureAccess(b,q,dt,method){
  if(lecturePublic(b,q,method))return true;
@@ -370,9 +417,9 @@ function availablePrefix(p,t,b,task,dt){
  let method=taskMethod(p,b,task),q=0;while(q<task.qty&&lectureAccess(b,task.from+q,dt,method))q++;return q;
 }
 function directPace(p,t,dt,g){
- let bs=p.books.filter(b=>b.type===t.id&&!b.excluded),expected=Math.max(t.volume*t.count*t.repeat,bs.reduce((a,b)=>a+target(p,b),0)),remaining=Math.max(0,expected-bs.reduce((a,b)=>a+assigned(b),0));
- let weight=0;for(let d=dt;d<=p.end;d=add(d,1)){if(day(d).getDay()===0)continue;let block=active(p,t,d);if(block&&block.density&&(!bs.length||bs.some(b=>bookDays(b).includes(day(d).getDay()))))weight+=block.density/100;}
- return weight>0?Math.max(1,Math.ceil(remaining/weight*g.density/100)):0
+ let bs=p.books.filter(b=>b.type===t.id&&!b.excluded),expected=Math.max(num(t.volume)*num(t.count)*num(t.repeat,1),bs.reduce((a,b)=>a+target(p,b),0)),remaining=Math.max(0,expected-bs.reduce((a,b)=>a+assigned(b),0));
+ let weight=0;for(let d=dt;d<=p.end;d=add(d,1)){if(day(d).getDay()===0||!typeDays(t,p).includes(day(d).getDay()))continue;let block=active(p,t,d);if(block&&block.density)weight+=block.density/100*dayRatio(p,d);}
+ return weight>0&&remaining>0&&dayRatio(p,dt)>0?Math.max(1,Math.ceil(remaining/weight*g.density/100*dayRatio(p,dt))):0
 }
 function buildWeek(w,ids,from=today(),previewRanks=null){
   let created=[];
@@ -387,7 +434,7 @@ function buildWeek(w,ids,from=today(),previewRanks=null){
       let lanes=p.types.map(t=>({t,g:active(p,t,dt)})).filter(x=>x.g&&x.g.density>0).sort((a,b)=>(b.g.kind==='focus')-(a.g.kind==='focus'));
       for(let task of [...old]){
         let lane=lanes.find(x=>x.t.id===task.type);
-        let b=book(p,task.book);if(!lane||!eligibleBook(b,lane.g,dt))continue;
+        let b=book(p,task.book);if(!lane||!eligibleBook(b,lane.g,dt,false,p))continue;
         const total=task.qty,method=taskMethod(p,b,task),allowed=availablePrefix(p,lane.t,b,task,dt);
         const portion=q=>({...task,qty:q,lectureMode:method,estimatedMinutes:null,estimatedSU:null});
         let lo=0,hi=allowed;
@@ -406,7 +453,7 @@ function buildWeek(w,ids,from=today(),previewRanks=null){
         let {t,g}=lane;
         if(!L.cap(t,g))return false;
         if(L.mode==='direct'&&(L.counts.get(t.id)||0)>=pace.get(t.id))return false;
-        const candidates=p.books.filter(b=>b.type===t.id&&(rank===null||(previewRanks.get(b.id)??2)===rank)&&eligibleBook(b,g,dt)&&prerequisiteMet(p,b)&&!old.some(x=>x.book===b.id)&&(allocated.get(b.id)||0)<target(p,b)).sort((a,b)=>(a.stage||1)-(b.stage||1)||(p.catalogBookOrder?.includes(t.id)?difficultyDistance(a,g)-difficultyDistance(b,g)||p.books.indexOf(a)-p.books.indexOf(b):a.priority-b.priority||difficultyDistance(a,g)-difficultyDistance(b,g)));
+        const candidates=p.books.filter(b=>b.type===t.id&&(rank===null||(previewRanks.get(b.id)??2)===rank)&&eligibleBook(b,g,dt,false,p)&&prerequisiteMet(p,b)&&!old.some(x=>x.book===b.id)&&(allocated.get(b.id)||0)<target(p,b)).sort((a,b)=>(a.stage||1)-(b.stage||1)||(p.catalogBookOrder?.includes(t.id)?difficultyDistance(a,g)-difficultyDistance(b,g)||p.books.indexOf(a)-p.books.indexOf(b):a.priority-b.priority||difficultyDistance(a,g)-difficultyDistance(b,g)));
         let b,used,n,pass,from,method;
         for(let candidate of candidates){
           let set=occupied.get(candidate.id),i=nextFree.get(candidate.id)||0;while(set.has(i))i++;
@@ -449,7 +496,7 @@ function sunday(d){
   let w=week(d),ledgers=new Map();
   for(let task of S.tasks.filter(t=>t.date>=w&&t.date<d&&!t.done&&!t.cancelled&&!t.review&&!t.mock)){
     let p=S.projects.find(x=>x.id===task.project),t=p&&typ(p,task.type),b=p&&book(p,task.book),g=t&&active(p,t,d);
-    if(!p||!g||!g.density||d<p.start||d>p.end||!eligibleBook(b,g,d,true)||availablePrefix(p,t,b,task,d)<task.qty)continue;
+    if(!p||!g||!g.density||d<p.start||d>p.end||!eligibleBook(b,g,d,true,p)||availablePrefix(p,t,b,task,d)<task.qty)continue;
     let L=ledgers.get(p.id)||ledger(p,d);ledgers.set(p.id,L);
     if(!L.fits(t,task.qty,g,task,true))continue;
     let snap=L.apply(t,task.qty,task);task.estimatedMinutes??=snap.estimatedMinutes;if(task.estimatedSU==null&&snap.estimatedSU!=null)task.estimatedSU=snap.estimatedSU;task.unitSnapshot??=snap.unitSnapshot;
@@ -491,7 +538,7 @@ function migrateLegacy(){
  for(const [w,g] of Object.entries(S.weeks)){g.ids??=[];g.goals=(g.goals||[]).map((x,i)=>{if(x.taskId)return x;let t=S.tasks.find(t=>t.id===g.ids[i]),p=t&&S.projects.find(p=>p.id===t.project);return p?{...snapshot(p,t),...x,scheduledDate:t.original??t.date}:x});g.closed??=false;}
  for(const [m,v] of Object.entries(S.months))if(v===true)S.months[m]={closed:true,legacy:true};
 }
-function effective(p,w){let conf;for(const k of Object.keys(S.weekSettings).sort())if(k<=w&&S.weekSettings[k][p.id])conf=S.weekSettings[k][p.id];return {minutes:Math.min(p.minutes,conf?.minutes??p.minutes),su:Math.min(suLimit(p),conf?.su??suLimit(p)),tracks:conf?.tracks??{},fixed:conf?.fixed??{}}}
+function effective(p,w,dt){let conf;for(const k of Object.keys(S.weekSettings).sort())if(k<=w&&S.weekSettings[k][p.id])conf=S.weekSettings[k][p.id];let ratio=dt?dayRatio(p,dt):1;return {minutes:Math.min(p.minutes,conf?.minutes??p.minutes)*ratio,su:Math.min(suLimit(p),conf?.su??suLimit(p))*ratio,tracks:conf?.tracks??{},fixed:conf?.fixed??{}}}
 function isDoneIn(t,w){return !!(t?.done&&t.completedOn&&t.completedOn>=w&&t.completedOn<=add(w,6))}
 function weekRows(w,pid){let g=S.weeks[w];if(!g)return [];if(g.closed&&g.results)return g.results.filter(r=>!pid||r.projectId===pid);return (g.goals||[]).filter(r=>!pid||r.projectId===pid).map(r=>({...r,done:isDoneIn(S.tasks.find(t=>t.id===r.taskId),w),feedback:S.tasks.find(t=>t.id===r.taskId)?.feedback??null}))}
 function weekStats(w,pid,tid){let rows=weekRows(w,pid).filter(r=>!tid||r.type===tid),done=rows.filter(r=>r.done);return {n:rows.length,d:done.length,pct:rows.length?Math.round(done.length/rows.length*100):null,su:rows.reduce((a,r)=>a+(r.su||0),0),doneSU:done.reduce((a,r)=>a+(r.su||0),0),rows}}
@@ -538,7 +585,7 @@ function calibrateWeek(w,g){
 }
 function timeChangesHTML(g,p){if(!g?.closed)return '';let a=(g.timeChanges||[]).filter(x=>x.pid===p.id);return '<details><summary>주간 기본 학습 시간 보정</summary>'+(a.length?a.map(x=>'<div class="row task"><span class="grow">'+esc(x.name+lectureSuffix(x.method))+'</span><b>'+numberText(x.old)+' → '+numberText(x.next)+'분</b></div>').join(''):'<p class="muted">유의미한 완료 기록이 부족하거나 변화가 없어 유지했습니다.</p>')+'<p class="muted">다음 미확정 계획부터 적용. 과거 확정 목표와 SU 계수는 그대로 유지됩니다.</p></details>'}
 function nextSettings(pid,w){let p=S.projects.find(x=>x.id===pid),next=add(w,7);if(S.weeks[next]?.closed||S.weeks[next]?.goals?.length)return alert('다음 주가 이미 확정되었습니다.');if(w!==week(today())||day(today()).getDay()!==0)return alert('다음 주 조정은 이번 주 일요일에 가능합니다.');let c=effective(p,next),g=S.weeks[w];if(!g)return alert('먼저 이번 주 목표를 확정하세요.');
- let prev=g.surveys?.[pid]||{};modal('다음 주 학습량 · '+p.name,`<p class="muted">다음 주 (${next})부터 적용됩니다. 기본 정보의 시간 및 트랙별 최대량을 넘지 않습니다.</p><div class="grid">${field('하루 예상 시간 (분)','wm',c.minutes,'number',`min="1" max="${p.minutes}" required`)}${modeOf(p)==='su'?field('하루 SU 한도','ws',c.su,'number',`min="0.1" max="${suLimit(p)}" step="0.1" required`):''}${modeOf(p)==='fixed'?unitsOf(p).map((u,i)=>field(esc(u)+' 일일량','wf'+i,c.fixed[u]??fixedLimit(p,u),'number',`min="0" max="${fixedLimit(p,u)}" required`)).join(''):''}${p.types.map((t,i)=>field(esc(t.name)+' 일일 상한','wt'+i,Math.min(t.max,c.tracks[t.id]??t.max),'number',`min="0" max="${t.max}" required`)).join('')}</div>${modeOf(p)==='su'?'<fieldset><legend>이번 주 체감 부담 (선택)</legend>'+p.types.map((t,i)=>sel(esc(t.name),'wb'+i,[['','응답하지 않음'],[1,'매우 낮음'],[2,'낮음'],[3,'적당함'],[4,'높음'],[5,'매우 높음']],prev[t.id]??'')).join('')+'<p class="muted">월간 계수 보정에 활용합니다.</p></fieldset>':''}`,()=>{S.weekSettings[next]??={};S.weekSettings[next][pid]={minutes:num(val('wm'),1),su:$('ws')?Number(val('ws')):c.su,tracks:Object.fromEntries(p.types.map((t,i)=>[t.id,num(val('wt'+i))])),fixed:modeOf(p)==='fixed'?Object.fromEntries(unitsOf(p).map((u,i)=>[u,num(val('wf'+i))])):{}};if(modeOf(p)==='su'){g.surveys??={};g.surveys[pid]=Object.fromEntries(p.types.map((t,i)=>[t.id,Number(val('wb'+i))]).filter(([,v])=>v));}})
+ let prev=g.surveys?.[pid]||{};modal('다음 주 학습량 · '+p.name,`<p class="muted">다음 주 (${next})부터 적용됩니다. 일반일 기준 시간과 SU 한도입니다. 공휴일·방학은 기본 정보의 시간 비율을 적용하며 트랙별 최대량은 유지합니다.</p><div class="grid">${field('일반일 예상 시간 (분)','wm',c.minutes,'number',`min="1" max="${p.minutes}" required`)}${modeOf(p)==='su'?field('일반일 SU 한도','ws',c.su,'number',`min="0.1" max="${suLimit(p)}" step="0.1" required`):''}${modeOf(p)==='fixed'?unitsOf(p).map((u,i)=>field(esc(u)+' 일일량','wf'+i,c.fixed[u]??fixedLimit(p,u),'number',`min="0" max="${fixedLimit(p,u)}" required`)).join(''):''}${p.types.map((t,i)=>field(esc(t.name)+' 일일 상한','wt'+i,Math.min(t.max,c.tracks[t.id]??t.max),'number',`min="0" max="${t.max}" required`)).join('')}</div>${modeOf(p)==='su'?'<fieldset><legend>이번 주 체감 부담 (선택)</legend>'+p.types.map((t,i)=>sel(esc(t.name),'wb'+i,[['','응답하지 않음'],[1,'매우 낮음'],[2,'낮음'],[3,'적당함'],[4,'높음'],[5,'매우 높음']],prev[t.id]??'')).join('')+'<p class="muted">월간 계수 보정에 활용합니다.</p></fieldset>':''}`,()=>{S.weekSettings[next]??={};S.weekSettings[next][pid]={minutes:num(val('wm'),1),su:$('ws')?Number(val('ws')):c.su,tracks:Object.fromEntries(p.types.map((t,i)=>[t.id,num(val('wt'+i))])),fixed:modeOf(p)==='fixed'?Object.fromEntries(unitsOf(p).map((u,i)=>[u,num(val('wf'+i))])):{}};if(modeOf(p)==='su'){g.surveys??={};g.surveys[pid]=Object.fromEntries(p.types.map((t,i)=>[t.id,Number(val('wb'+i))]).filter(([,v])=>v));}})
 }
 // Plan membership is independent of physical acquisition and confirmed volume.
 function queueBook(pid,bid,action){
@@ -574,7 +621,7 @@ function title(label,back='project'){return `<div class="row page-title">${ib('b
 function tile(i,n,js){return `<button class="tile" onclick="${js}">${icon(i)}<b>${esc(n)}</b></button>`}
 function templateMenu(){let p=proj();modal('트랙 템플릿',`<p class="muted">교재 유형과 배정 설정만 복제합니다. 교재·노트·블록·기록은 포함하지 않습니다.</p>${field('현재 트랙을 저장할 템플릿명','tplName',p.name+' 트랙')}<button type="button" onclick="saveTemplate()">현재 트랙 저장</button><fieldset><legend>저장된 템플릿</legend>${S.templates.map(t=>`<div class="row task"><span class="grow">${esc(t.name)}</span><button type="button" onclick="applyTemplate('${t.id}')">불러오기</button><button type="button" onclick="removeTemplate('${t.id}')">삭제</button></div>`).join('')||'<p class="muted">없음</p>'}</fieldset>`,()=>true)}
 function saveTemplate(){let p=proj(),name=val('tplName').trim();if(!name||!p.types.length)return alert('템플릿 이름과 트랙을 입력하세요.');S.templates.push({id:uid(),name,types:structuredClone(p.types)});save();closeDialog();render()}
-function applyTemplate(id){let p=proj(),t=S.templates.find(t=>t.id===id);if(t.types.some(t=>!unitsOf(p).includes(t.unit)))return alert('템플릿에 필요한 학습 단위를 기본 정보에 먼저 등록하세요.');if(!confirm('기존 트랙은 유지하고 동일 명칭·단위가 없는 트랙만 추가할까요?'))return;for(const tr of t.types)if(!p.types.some(x=>x.name===tr.name&&x.unit===tr.unit))p.types.push({...tr,id:uid()});save();closeDialog();render()}
+function applyTemplate(id){let p=proj(),t=S.templates.find(t=>t.id===id);if(t.types.some(t=>!unitsOf(p).includes(t.unit)))return alert('템플릿에 필요한 학습 단위를 기본 정보에 먼저 등록하세요.');if(!confirm('기존 트랙은 유지하고 동일 명칭·단위가 없는 트랙만 추가할까요?'))return;for(const tr of t.types)if(!p.types.some(x=>x.name===tr.name&&x.unit===tr.unit))p.types.push({...tr,id:uid(),days:Array.isArray(tr.days)?cleanDays(tr.days):defaultDays()});save();closeDialog();render()}
 function removeTemplate(id){if(!confirm('템플릿을 삭제할까요?'))return;S.templates=S.templates.filter(t=>t.id!==id);save();closeDialog();render()}
 function unitProgress(rows){let units=[...new Set(rows.map(r=>r.unit).filter(Boolean))];return units.map(u=>{let rs=rows.filter(r=>r.unit===u),n=rs.reduce((s,r)=>s+(r.qty||0),0),d=rs.filter(r=>r.done).reduce((s,r)=>s+(r.qty||0),0);return esc(u)+' '+d+' / '+n}).join(' · ')}
 function statHTML(st){return `<div class="row"><b class="grow">주간 목표 달성률</b><strong>${st.pct==null?'—':st.pct+'%'}</strong></div><progress max="100" value="${st.pct??0}"></progress><p class="muted">${st.d} / ${st.n} 확정 과제 완료${st.su?' · '+numberText(st.doneSU)+' / '+numberText(st.su)+' SU':''}</p>${unitProgress(st.rows)?'<p class="muted">'+unitProgress(st.rows)+'</p>':''}`}
@@ -592,12 +639,13 @@ const validId=s=>typeof s==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(s);
 function validBackup(x){
  if(!x||x.version!==1||!Array.isArray(x.projects)||!Array.isArray(x.tasks)||!Array.isArray(x.scores)||!x.weeks||!x.months||!x.settings)return false;
  const ids=a=>Array.isArray(a)&&a.every(o=>o&&validId(o.id))&&new Set(a.map(o=>o.id)).size===a.length;
+ if(x.studyCalendar!==undefined&&(!x.studyCalendar||typeof x.studyCalendar!=='object'||Array.isArray(x.studyCalendar)||!Object.entries(x.studyCalendar).every(([d,k])=>realDate(d)&&!weekend(d)&&['holiday','vacation'].includes(k))))return false;
  if(x.bookOpen!==undefined&&(!Array.isArray(x.bookOpen)||!x.bookOpen.every(k=>typeof k==='string')))return false;
  if(x.groups&&(!ids(x.groups)||!x.groups.every(g=>typeof g.name==='string'&&/^\d{4}-\d\d-\d\d$/.test(g.start)&&/^\d{4}-\d\d-\d\d$/.test(g.end)&&g.start<=g.end)))return false;
  if(x.notifications&&(!ids(x.notifications)||!x.notifications.every(n=>['release','daily','weekly','monthly','duplicate'].includes(n.kind)&& (n.kind!=='duplicate'||validId(n.pid)&&validId(n.bid)&&validId(n.eid)&&(n.allowed===undefined||typeof n.allowed==='boolean'))&&typeof n.key==='string'&&typeof n.title==='string'&&typeof n.detail==='string'&&typeof n.due==='string')))return false;
  if(x.quotes&&(!ids(x.quotes)||!x.quotes.every(q=>typeof q.text==='string'&&/^\d{4}-\d\d-\d\d$/.test(q.date))))return false;
  if(!ids(x.projects)||!ids(x.tasks)||!ids(x.scores))return false;
- return x.projects.every(p=>typeof p.name==='string'&&/^\d{4}-\d\d-\d\d$/.test(p.start)&&/^\d{4}-\d\d-\d\d$/.test(p.end)&&p.start<=p.end&&(p.catalogTypeOrder===undefined||typeof p.catalogTypeOrder==='boolean')&&(p.catalogBookOrder===undefined||Array.isArray(p.catalogBookOrder)&&p.catalogBookOrder.every(validId))&&(!p.mockPlan||validMockConfig(p.mockPlan,ids))&&ids(p.types)&&ids(p.books)&&ids(p.blocks)&&(!p.notes||ids(p.notes))&&(!p.palette||ids(p.palette))&&p.types.every(t=>typeof t.unit==='string'&&Number(t.max)>0&&Number(t.minutes)>0&&(t.bookMinutes==null||Number(t.bookMinutes)>0&&Number(t.bookMinutes)<=10000)&&(t.repeatGap==null||Number.isInteger(t.repeatGap)&&t.repeatGap>=0&&t.repeatGap<=3650))&&p.books.every(b=>p.types.some(t=>t.id===b.type))&&p.blocks.every(b=>b.type==='__density'||p.types.some(t=>t.id===b.type)))&&x.tasks.every(t=>x.projects.some(p=>p.id===t.project)&&Number(t.qty)>0&&(!t.mock||(validId(t.mockId)&&typeof t.mockName==='string'&&Number.isInteger(t.pass)&&t.pass>0)));
+ return x.projects.every(p=>typeof p.name==='string'&&/^\d{4}-\d\d-\d\d$/.test(p.start)&&/^\d{4}-\d\d-\d\d$/.test(p.end)&&p.start<=p.end&&(p.holidayMinutes==null||Number.isFinite(p.holidayMinutes)&&p.holidayMinutes>=0&&p.holidayMinutes<=1440)&&(p.catalogTypeOrder===undefined||typeof p.catalogTypeOrder==='boolean')&&(p.catalogBookOrder===undefined||Array.isArray(p.catalogBookOrder)&&p.catalogBookOrder.every(validId))&&(!p.mockPlan||validMockConfig(p.mockPlan,ids))&&ids(p.types)&&ids(p.books)&&ids(p.blocks)&&(!p.notes||ids(p.notes))&&(!p.palette||ids(p.palette))&&p.types.every(t=>(t.days===undefined||Array.isArray(t.days)&&t.days.length>0&&t.days.every(d=>Number.isInteger(d)&&d>=1&&d<=6)&&new Set(t.days).size===t.days.length)&&typeof t.unit==='string'&&Number(t.max)>0&&Number(t.minutes)>0&&(t.bookMinutes==null||Number(t.bookMinutes)>0&&Number(t.bookMinutes)<=10000)&&(t.repeatGap==null||Number.isInteger(t.repeatGap)&&t.repeatGap>=0&&t.repeatGap<=3650))&&p.books.every(b=>p.types.some(t=>t.id===b.type))&&p.blocks.every(b=>b.type==='__density'||p.types.some(t=>t.id===b.type)))&&x.tasks.every(t=>x.projects.some(p=>p.id===t.project)&&Number(t.qty)>0&&(!t.mock||(validId(t.mockId)&&typeof t.mockName==='string'&&Number.isInteger(t.pass)&&t.pass>0)));
 }
 Object.assign(paths,{copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/>',trash:'<path d="M3 6h18M9 6V3h6v3m-9 0 1 15h10l1-15M10 10v7m4-7v7"/>',archive:'<rect x="3" y="3" width="18" height="5" rx="1"/><path d="M5 8v13h14V8M9 13h6"/>',more:'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',up:'<path d="m6 10 6-6 6 6M12 4v16"/>',down:'<path d="m6 14 6 6 6-6M12 4v16"/>',undo:'<path d="m9 5-6 6 6 6M3 11h12a6 6 0 0 1 6 6"/>',redo:'<path d="m15 5 6 6-6 6m6-6H9a6 6 0 0 0-6 6"/>',split:'<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="m8 8 13 13M8 16 21 3"/>',move:'<path d="m9 5 3-3 3 3m-3-3v20m-3-3 3 3 3-3M5 9l-3 3 3 3m-3-3h20m-3-3 3 3-3 3"/>',calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/>',search:'<circle cx="10" cy="10" r="6"/><path d="m14 14 6 6"/>',checkCircle:'<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',circle:'<circle cx="12" cy="12" r="9"/>',clipboard:'<rect x="5" y="5" width="14" height="16" rx="2"/><rect x="9" y="2" width="6" height="6" rx="1"/><path d="M9 12h6m-6 4h6"/>',paste:'<rect x="6" y="6" width="12" height="15" rx="2"/><path d="M9 6V3h6v3M9 12h6m-6 4h6"/>',flask:'<path d="M9 3h6m-5 0v7L4 20h16l-6-10V3M7 15h10"/>',lock:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',magnet:'<path d="M5 4v10a7 7 0 0 0 14 0V4h-5v10a2 2 0 1 1-4 0V4zM5 8h5m4 0h5"/>',calendarDay:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m5 5h3"/>',x:'<path d="m6 6 12 12M18 6 6 18"/>'});
 function iconButton(i,js,label,extra=''){return `<button class="icon-btn ${extra}" aria-label="${esc(label)}" title="${esc(label)}" onclick="${js}">${icon(i)}</button>`}
@@ -785,17 +833,17 @@ function shiftMonth(n){let d=day(date),m=d.getMonth()+n;d.setDate(1);d.setMonth(
 function scheduleDateBar(){let w=week(date),d=day(date);return `<section class="date-panel"><div class="row month-nav">${iconButton('back','shiftMonth(-1)','이전 달')}<b class="grow">${d.getFullYear()}년 ${d.getMonth()+1}월</b><button class="icon-btn" aria-label="다음 달" onclick="shiftMonth(1)">›</button></div><div class="week-nav"><button class="icon-btn" aria-label="이전 주" onclick="changeDay(add(date,-7))">‹</button><div class="week-grid">${Array.from({length:7},(_,i)=>{let x=add(w,i),active=x===date,todayMark=x===today();return `<button aria-pressed="${active}" class="day-tab ${active?'is-selected':''} ${todayMark?'is-today':''}" onclick="changeDay('${x}')"><span>${weekdays[day(x).getDay()]}</span><b>${day(x).getDate()}</b>${todayMark?'<i></i>':''}</button>`}).join('')}</div><button class="icon-btn" aria-label="다음 주" onclick="changeDay(add(date,7))">›</button></div><div class="row date-controls"><button onclick="changeDay(today())">오늘</button><input aria-label="날짜 직접 선택" type="date" id="dd" value="${date}"><span class="muted">${gStatus(w)}</span></div></section>`}
 function gStatus(w){let g=S.weeks[w];return !g||!g.closed&&!g.goals?.length?'주간 미확정':g.closed?'주간 마감':'주간 확정'}
 function dailyHTML(){let w=week(date),g=S.weeks[w],daily=S.tasks.filter(t=>t.date===date&&!t.cancelled&&(S.projects.find(p=>p.id===t.project)?.start||'')<=today()),done=daily.filter(t=>t.done).length,pct=daily.length?Math.round(done/daily.length*100):0,time=daily.reduce((a,t)=>a+minutesFor(t),0),backlog=S.tasks.filter(t=>t.date<date&&!t.done&&!t.cancelled&&!t.review&&!t.mock&& !S.projects.find(p=>p.id===t.project)?.archived),canEdit=date<=today()&&w===week(today())&&!g?.closed;
- return `<div class="row heading page-heading"><h2 class="grow">${icon('calendar')}일일 목표</h2>${iconButton('check','showWeek()','전체 주간 목표')}</div>${scheduleDateBar()}
+ return `<div class="row heading page-heading"><h2 class="grow">${icon('calendar')}일일 목표</h2>${iconButton('check','showWeek()','전체 주간 목표')}</div>${scheduleDateBar()}${specialKind(date)?'<p class="date-kind muted">'+(specialKind(date)==='holiday'?'공휴일':'방학')+' · 지정 학습 시간 적용 (미확정 계획)</p>':''}
  <section class="daily-overview"><div class="metrics"><div><span class="muted">오늘의 달성률</span><strong>${pct}%</strong><span class="muted">${done}/${daily.length} 과제</span></div><div><span class="muted">예상 학습 시간${daily.some(t=>t.mock)?' (모의고사 제외)':''}</span><strong>${durationText(time)}</strong><span class="muted">${durationText(daily.filter(t=>!t.done).reduce((a,t)=>a+minutesFor(t),0))} 남음</span></div></div><progress max="100" value="${pct}"></progress>${(!g||!(g.goals||[]).length&&!g.closed)&&w===week(today())?'<div class="row">'+ib('plus','주간 계획 확정',`plan('${w}')`,'primary')+'</div>':''}${day(date).getDay()===0&&!g?.closed&&date===today()?'<div class="row">'+ib('check','일요일 보충 배정',`sunday('${date}');render()`)+'</div>':''}</section>
  ${S.projects.filter(p=>(!p.archived&&p.start<=date&&p.end>=date&&p.start<=today())||daily.some(t=>t.project===p.id)).map(p=>{let tasks=daily.filter(t=>t.project===p.id),su=tasks.reduce((a,t)=>a+(t.estimatedSU||0),0),doneSU=tasks.filter(t=>t.done).reduce((a,t)=>a+(t.estimatedSU||0),0),pt=tasks.reduce((a,t)=>a+minutesFor(t),0);return `<section class="schedule-subject subject-section" style="--subject:${safeColor(p.color)}"><div class="schedule-heading"><h3 class="grow drag-title" ${objAttrs('project',p.id,p.id)} data-reorder="${p.id}" tabindex="0">${esc(p.name)}${p.archived?' · 보관':''}</h3><button class="week-link" onclick="showWeek('${p.id}')">주간 목표 ${icon('back')}</button></div>${tasks.length?`<div class="subject-meta">${durationText(pt)}${tasks.some(t=>t.mock)?' (시험 제외)':''} · ${tasks.filter(t=>t.done).length}/${tasks.length} 완료${su?' · '+numberText(doneSU)+'/'+numberText(su)+' SU':''}</div>`:''}${tasks.map(t=>{if(t.mock)return mockDailyRow(p,t,canEdit);let b=book(p,t.book),type=typ(p,t.type),unit=t.unitSnapshot||type?.unit||'',label=t.feedback?feedbackOptions.find(x=>x[0]===t.feedback)?.[1]:'';return `<div class="schedule-row ${t.done?'completed':''}"><div class="time-cell"><strong>${numberText(minutesFor(t))}</strong><span>분</span></div><div class="task-detail"><b>${esc(b?.name||'교재')}</b><span>${esc(type?.name||'학습')} · ${t.pass}회독${lectureSuffix(lectureModeForTask(p,t))} · ${esc(rangeText(p,t))} (${t.qty}${esc(unit)})${t.review?' · 추가 복습':''}${t.estimatedSU!=null?' · '+numberText(t.estimatedSU)+' SU':''}</span>${taskLecturePending(b,t)&&!t.done?'<span class="carry-tag">공개 확인 필요</span>':''}${t.carried?'<span class="carry-tag">이월</span>':''}${label?`<span class="feedback-label">${esc(label)}</span>`:''}</div><label class="task-check" aria-label="${t.done?'완료 취소':'완료'}"><input type="checkbox" aria-label="${esc(b?.name||'과제')} 완료" ${t.done?'checked':''} ${canEdit?'':'disabled'} onchange="toggle('${t.id}',this.checked)"><span>${icon(t.done?'checkCircle':'circle')}</span></label><button class="feedback-btn" ${canEdit?'':'disabled'} onclick="taskFeedback('${t.id}')">${icon('clipboard')}<span>피드백</span></button></div>`}).join('')||'<p class="empty">배정된 과제 없음</p>'}</section>`}).join('')||'<section class="empty">이 날짜에 운영 중인 프로그램이 없습니다.</section>'}
  ${backlog.length?`<section><h3>미완료 이월 대기 <small>${backlog.length}</small></h3><details><summary>이월 과제 보기</summary>${backlog.map(t=>`<div class="record-line"><span class="muted">${t.date}</span><span>${esc(taskText(S.projects.find(p=>p.id===t.project),t))}</span></div>`).join('')}</details></section>`:''}`
 }
 function scoreGraph(scores){let a=scores.slice(-12);if(!a.length)return '';let pts=a.map((s,i)=>[16+(a.length===1?130:i*268/(a.length-1)),88-Math.max(0,Math.min(100,s.score))*.7]);return `<div class="score-graph"><svg viewBox="0 0 300 110" role="img" aria-label="최근 모의고사 점수 추이"><path d="M16 18H284M16 53H284M16 88H284" stroke="currentColor" opacity=".14" fill="none"/><polyline points="${pts.map(p=>p.join(',')).join(' ')}" stroke="currentColor" stroke-width="2" fill="none"/>${pts.map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="3" fill="currentColor"/><text x="${x}" y="${Math.max(11,y-7)}" text-anchor="middle" font-size="9" fill="currentColor">${a[i].score}</text>`).join('')}<text x="16" y="105" font-size="9" fill="currentColor">${esc(a[0].date.slice(5))}</text><text x="284" y="105" text-anchor="end" font-size="9" fill="currentColor">${esc(a.at(-1).date.slice(5))}</text></svg></div>`}
-function annualEstimate(p,t){let start=today()>p.start?today():p.start,expected=t.count*t.volume*t.repeat,bs=p.books.filter(b=>b.type===t.id&&!b.excluded),registered=bs.reduce((a,b)=>a+target(p,b),0),planned=Math.max(expected,registered),done=p.books.filter(b=>b.type===t.id).reduce((a,b)=>a+completed(b),0),remaining=Math.max(0,planned-done),capacity=0,days=0;
- for(let d=start;d<=p.end;d=add(d,1)){if(day(d).getDay()===0)continue;let g=active(p,t,d);if(!g||g.density===0)continue;let max=Math.min(t.max,Math.floor(p.minutes/t.minutes));if(modeOf(p)==='su')max=Math.min(max,Math.floor(suLimit(p)/suPer(t)));if(modeOf(p)==='fixed')max=Math.min(max,fixedLimit(p,t.unit));capacity+=max>0?Math.max(1,Math.floor(max*g.density/100)):0;days++}
+function annualEstimate(p,t){let start=today()>p.start?today():p.start,expected=num(t.count)*num(t.volume)*num(t.repeat,1),bs=p.books.filter(b=>b.type===t.id&&!b.excluded),registered=bs.reduce((a,b)=>a+target(p,b),0),planned=Math.max(expected,registered),done=p.books.filter(b=>b.type===t.id).reduce((a,b)=>a+completed(b),0),remaining=Math.max(0,planned-done),capacity=0,days=0;
+ for(let d=start;d<=p.end;d=add(d,1)){if(day(d).getDay()===0||!typeDays(t,p).includes(day(d).getDay()))continue;let g=active(p,t,d);if(!g||g.density===0)continue;let c=effective(p,week(d),d);if(c.minutes<=0)continue;let limit=Math.min(t.max,c.tracks[t.id]??t.max),max=Math.min(limit>0?Math.max(1,Math.floor(limit*g.density/100)):0,Math.floor(c.minutes*densityAt(p,d)/100/typeMinutes(t)));if(modeOf(p)==='su')max=Math.min(max,Math.floor(c.su*densityAt(p,d)/100/suPer(t)));if(modeOf(p)==='fixed')max=Math.min(max,c.fixed[t.unit]??fixedLimit(p,t.unit));capacity+=max;days++}
  return {planned,done,remaining,capacity,days,rate:days?remaining/days:0,unregistered:Math.max(0,planned-registered)}
 }
-function tracksHTML(p){return `<section><div class="row heading"><h3 class="grow">연간 학습량 / 교재 유형</h3>${ib('plus','유형 추가','editType()')}</div><div class="row">${ib('folder','트랙 템플릿','templateMenu()')}${pasteButton(['type'])}</div><div class="scroll"><table><thead><tr><th>유형</th><th>예상 총량</th><th>등록량</th><th>완료</th><th>일일 최대량</th><th>단위 예상시간</th><th></th></tr></thead><tbody>${p.types.map(t=>{let bs=p.books.filter(b=>b.type===t.id&&!b.excluded);return `<tr ${objAttrs('type',t.id,p.id)} tabindex="0"><td><b>${esc(t.name)}</b></td><td>${t.count*t.volume*t.repeat} ${esc(t.unit)}</td><td>${bs.reduce((a,b)=>a+target(p,b),0)}</td><td>${bs.reduce((a,b)=>a+completed(b),0)}</td><td>${t.max}${modeOf(p)==='su'?' · '+numberText(suPer(t))+' SU':''}</td><td>${esc(typeTimeSummary(t))} · 간격 ${repeatGap(t)}일</td><td>${ib('settings','시간 / 간격',`typeSettings('${t.id}')`)} ${ib('edit','수정',`editType('${t.id}')`)}</td></tr>`}).join('')}</tbody></table></div></section><section><h3>남은 기간 검토</h3><p class="muted">트랙별 독립 상한을 기준으로 계산한 추정치입니다. 과목의 총 시간, 여러 트랙의 경합, 미확보 교재, 요일·난이도 조건은 실제 배정 결과에 영향을 줍니다.</p>${p.types.map(t=>{let e=annualEstimate(p,t);return `<div class="task"><div class="row"><b class="grow">${esc(t.name)}</b><span class="muted">${e.capacity<e.remaining?'용량 부족 가능성':'상한 내'}</span></div><div class="metrics small-metrics"><div><span class="muted">남은 학습량</span><strong>${e.remaining} ${esc(t.unit)}</strong></div><div><span class="muted">남은 정규일</span><strong>${e.days}일</strong></div><div><span class="muted">일평균 필요량</span><strong>${numberText(e.rate)}</strong></div></div><p class="muted">독립 상한 ${e.capacity} · 미등록 예상량 ${e.unregistered}</p></div>`}).join('')||'<p class="muted">트랙을 추가하세요.</p>'}</section>`}
+function tracksHTML(p){return `<section><div class="row heading"><h3 class="grow">연간 학습량 / 교재 유형</h3>${ib('plus','유형 추가','editType()')}</div><div class="row">${ib('folder','트랙 템플릿','templateMenu()')}${pasteButton(['type'])}</div><div class="scroll"><table><thead><tr><th>유형</th><th>예상 총량</th><th>등록량</th><th>완료</th><th>일일 최대량</th><th>단위 예상시간</th><th></th></tr></thead><tbody>${p.types.map(t=>{let bs=p.books.filter(b=>b.type===t.id&&!b.excluded);return `<tr ${objAttrs('type',t.id,p.id)} tabindex="0"><td><b>${esc(t.name)}</b></td><td>${t.count*t.volume*t.repeat} ${esc(t.unit)}</td><td>${bs.reduce((a,b)=>a+target(p,b),0)}</td><td>${bs.reduce((a,b)=>a+completed(b),0)}</td><td>${t.max}${modeOf(p)==='su'?' · '+numberText(suPer(t))+' SU':''}</td><td>${esc(typeTimeSummary(t))} · 간격 ${repeatGap(t)}일 · ${esc(typeDayText(t,p))}</td><td>${ib('settings','시간 / 간격 / 요일',`typeSettings('${t.id}')`)} ${ib('edit','수정',`editType('${t.id}')`)}</td></tr>`}).join('')}</tbody></table></div></section><section><h3>남은 기간 검토</h3><p class="muted">트랙별 독립 상한을 기준으로 계산한 추정치입니다. 과목의 총 시간, 여러 트랙의 경합, 미확보 교재, 요일·난이도 조건은 실제 배정 결과에 영향을 줍니다.</p>${p.types.map(t=>{let e=annualEstimate(p,t);return `<div class="task"><div class="row"><b class="grow">${esc(t.name)}</b><span class="muted">${e.capacity<e.remaining?'용량 부족 가능성':'상한 내'}</span></div><div class="metrics small-metrics"><div><span class="muted">남은 학습량</span><strong>${e.remaining} ${esc(t.unit)}</strong></div><div><span class="muted">남은 정규일</span><strong>${e.days}일</strong></div><div><span class="muted">일평균 필요량</span><strong>${numberText(e.rate)}</strong></div></div><p class="muted">독립 상한 ${e.capacity} · 미등록 예상량 ${e.unregistered}</p></div>`}).join('')||'<p class="muted">트랙을 추가하세요.</p>'}</section>`}
 function booksHTML(p){return '<div class="row filter-row">'+searchBox('교재 검색')+'<select aria-label="교재 정렬" onchange="bookSort=this.value;render()">'+[['original','사용자 순서'],['name','이름순'],['priority','우선순위']].map(([k,v])=>'<option value="'+k+'" '+(bookSort===k?'selected':'')+'>'+v+'</option>').join('')+'</select>'+pasteButton(['book'])+'</div><div id="filteredContent">'+(p.types.map(t=>'<section>'+catalogTypeHTML(p,t,bookSort)+'</section>').join('')||'<p class="empty">교재 유형을 먼저 추가하세요.</p>')+'</div>'}
 function recordHTML(p){let rows=Object.keys(S.weeks).sort().filter(w=>weekRows(w,p.id).length),recent=rows.slice(-12);return `<section><h3>누적 학습량</h3>${p.types.map(t=>{let bs=p.books.filter(b=>b.type===t.id),d=bs.reduce((a,b)=>a+completed(b),0),n=bs.filter(b=>!b.excluded).reduce((a,b)=>a+target(p,b),0),pct=n?Math.min(100,Math.round(d/n*100)):0;return `<div class="task"><div class="row"><b class="grow">${esc(t.name)}</b><b>${d} / ${n} ${esc(t.unit)}</b></div><progress max="100" value="${pct}"></progress><p class="muted">완료 기록은 제외 교재까지 보존합니다.</p></div>`}).join('')}</section><section><h3>주간 달성률</h3><div class="week-chart">${recent.map(w=>{let st=weekStats(w,p.id);return `<div class="chart-col"><b>${st.pct??0}%</b><div class="chart-bar"><span style="height:${st.pct??0}%"></span></div><small>${w.slice(5)}</small></div>`}).join('')||'<p class="muted">기록 없음</p>'}</div>${rows.reverse().map(w=>{let s=weekStats(w,p.id);return `<div class="row record-line"><span class="grow">${w} · ${S.weeks[w].closed?'마감':'진행 중'}</span><b>${s.d}/${s.n} · ${s.pct==null?'—':s.pct+'%'}</b></div>`}).join('')}</section><section><h3>모의고사 성적</h3>${scoreGraph(S.scores.filter(s=>s.project===p.id).sort((a,b)=>a.date.localeCompare(b.date)))}${S.scores.filter(s=>s.project===p.id).length?'':'<p class="muted">기록 없음</p>'}</section>`}
 
@@ -820,9 +868,22 @@ function simulationBar(){return simDate?`<section class="simulation-bar"><div cl
 function settingsHTML(){return `<h2>백업 / 설정</h2><section><h3>화면 설정</h3><div class="row"><span class="grow">외관</span><select aria-label="화면 테마" onchange="setTheme(this.value)" style="width:auto"><option value="auto" ${!S.settings.theme||S.settings.theme==='auto'?'selected':''}>시스템 설정</option><option value="light" ${S.settings.theme==='light'?'selected':''}>라이트</option><option value="dark" ${S.settings.theme==='dark'?'selected':''}>다크</option></select></div></section>
  <section><h3>데이터 백업</h3><p class="muted">${simDate?'시범 운영 데이터만 저장하거나 복원합니다.':'기존 데이터를 보존하려면 업데이트 전 JSON 파일을 저장하세요.'}</p>${ib('folder','JSON 백업 다운로드','exportData()','primary')}<label>백업 복원<input type="file" accept="application/json,.json" onchange="importData(event)"></label></section>
  <section><h3>시범 운영</h3><p class="muted">가상 날짜와 별도 데이터를 사용해 주간·월간 피드백을 바로 시험합니다. 실제 학습 기록에는 영향을 주지 않습니다.</p><div class="row">${simDate?ib('flask','시범 데이터 초기화','resetSimulation()')+ib('x','시범 운영 종료','exitSimulation()'):ib('flask','시범 운영 시작','enterSimulation()','primary')+btn('빈 데이터로 시작','enterSimulation(true,true)')}</div></section>
- <section><h3>피드백 알림</h3><div class="grid">${['daily','weekly','monthly'].map((k,i)=>field(['일일','주간','월간'][i],'time'+k,S.settings[k],'time')).join('')}</div>${btn('저장',"['daily','weekly','monthly'].forEach(k=>S.settings[k]=val('time'+k));save();render()",'primary')}<p class="muted">앱 실행 중에만 안내합니다. 일요일 주간, 월 마지막 날 월간 알림.</p></section><section><h3>SU와 학습 시간</h3><p>SU(Study Unit)는 여러 학습 단위의 부담을 비교하는 공통 척도입니다. 보통 부담의 10분 = 1 SU입니다.</p><div class="task"><b>예시 · 강좌</b><p>강의 + 교재 60분 = 6 SU, 교재만 20분 = 2 SU (부담 계수 1.0).</p><p>하루 100분 / 10 SU라면 강의 1강과 교재 학습 2강을 배정할 수 있습니다.</p></div><p>예상 시간 = 단위당 기본 시간 × 분량. SU = 예상 시간 ÷ 10 × 부담 계수. 시간 한도와 SU 한도를 모두 지킵니다. 계수가 1.2라면 60분은 7.2 SU입니다.</p><p>SU 미사용 프로그램도 시간 한도를 지킵니다. 단위별 고정량을 사용하면 설정량과 시간 한도를 동시에 지킵니다.</p><p class="muted">교재 유형 옆 유형 설정에서 시간을 바꿀 수 있습니다. 주간 마감에서 완료 기록을 바탕으로 시간을 보정하며, 확정 목표는 변경하지 않습니다.</p></section><section><h3>v0.7.0</h3><p class="muted">AI 연결은 아래에서 설정할 수 있습니다. 앱 종료 중 알림·기기 간 동기화는 아직 지원하지 않습니다.</p></section>`}
+ <section><h3>피드백 알림</h3><div class="grid">${['daily','weekly','monthly'].map((k,i)=>field(['일일','주간','월간'][i],'time'+k,S.settings[k],'time')).join('')}</div>${btn('저장',"['daily','weekly','monthly'].forEach(k=>S.settings[k]=val('time'+k));save();render()",'primary')}<p class="muted">앱 실행 중에만 안내합니다. 일요일 주간, 월 마지막 날 월간 알림.</p></section><section><h3>SU와 학습 시간</h3><p>SU(Study Unit)는 여러 학습 단위의 부담을 비교하는 공통 척도입니다. 보통 부담의 10분 = 1 SU입니다.</p><div class="task"><b>예시 · 강좌</b><p>강의 + 교재 60분 = 6 SU, 교재만 20분 = 2 SU (부담 계수 1.0).</p><p>하루 100분 / 10 SU라면 강의 1강과 교재 학습 2강을 배정할 수 있습니다.</p></div><p>예상 시간 = 단위당 기본 시간 × 분량. SU = 예상 시간 ÷ 10 × 부담 계수. 시간 한도와 SU 한도를 모두 지킵니다. 계수가 1.2라면 60분은 7.2 SU입니다.</p><p>SU 미사용 프로그램도 시간 한도를 지킵니다. 단위별 고정량을 사용하면 설정량과 시간 한도를 동시에 지킵니다.</p><p>공휴일·방학에는 일반일 대비 학습 시간 비율만큼 SU 한도도 조정됩니다. 예를 들어 일반일 60분 · 6 SU, 방학 120분이면 방학은 12 SU입니다. 주간 시간 조정 비율과 가이드라인 밀도도 함께 반영합니다.</p><p class="muted">교재 유형 옆 유형 설정에서 시간을 바꿀 수 있습니다. 주간 마감에서 완료 기록을 바탕으로 시간을 보정하며, 확정 목표는 변경하지 않습니다.</p></section><section><h3>v0.7.3</h3><p class="muted">AI 연결은 아래에서 설정할 수 있습니다. 앱 종료 중 알림·기기 간 동기화는 아직 지원하지 않습니다.</p></section>`}
 function notesHTML(p){return title('노트')+`<div class="row filter-row">${searchBox('노트 검색')}${pasteButton(['note'])}</div><div class="tile-grid">${p.notes.map(n=>`<button class="tile note-tile" ${objAttrs('note',n.id,p.id)} data-filter="${esc(n.title+' '+n.text)}" onclick="editNote('${n.id}')">${icon('note')}<b>${esc(n.title)}</b><span>${esc(n.text.slice(0,65))}</span></button>`).join('')}${tile('plus','노트 추가','editNote()')}</div>`}
 function applyFilter(){let q=filterText.trim().toLocaleLowerCase();if(typeof document.querySelectorAll!=='function')return;document.querySelectorAll('[data-filter]').forEach(el=>{el.hidden=!!q&&!el.dataset.filter.toLocaleLowerCase().includes(q)})}
+let calendarMonth=today().slice(0,7)+'-01';
+function changeCalendarMonth(n){let d=day(calendarMonth);d.setMonth(d.getMonth()+n);calendarMonth=fmt(d);render()}
+function openStudyCalendar(){calendarMonth=today().slice(0,7)+'-01';go('calendar')}
+function setCalendarRange(a,b,k){
+ if(!realDate(a)||!realDate(b)||a>b||diff(a,b)>3653||!['holiday','vacation','clear'].includes(k))return false;
+ S.studyCalendar??={};for(let d=a;d<=b;d=add(d,1)){if(weekend(d))continue;if(k==='clear')delete S.studyCalendar[d];else S.studyCalendar[d]=k}return true
+}
+function toggleCalendarDay(d){if(!realDate(d)||weekend(d))return;setCalendarRange(d,d,specialKind(d)?'clear':'holiday');save();render()}
+function editCalendarRange(){modal('공휴일·방학 지정', '<div class="grid date-pair">'+field('시작일','calStart',calendarMonth,'date','required')+field('종료일','calEnd',calendarMonth,'date','required')+'</div>'+sel('날짜 구분','calKind',[['vacation','방학'],['holiday','공휴일'],['clear','지정 해제']],'vacation')+'<p class="muted">기간의 평일만 지정됩니다. 기존 지정은 선택한 구분으로 변경됩니다. 확정된 주간 목표는 그대로 유지합니다.</p>',()=>{if(!setCalendarRange(val('calStart'),val('calEnd'),val('calKind')))return alert('시작일과 종료일을 확인하세요. 최대 10년까지 지정할 수 있습니다.'),false;calendarMonth=val('calStart').slice(0,7)+'-01';return true})}
+function calendarHTML(){
+ let m=day(calendarMonth),last=new Date(m.getFullYear(),m.getMonth()+1,0,12).getDate(),offset=(m.getDay()+6)%7,ds=Array.from({length:last},(_,i)=>add(calendarMonth,i)),h=ds.filter(d=>specialKind(d)==='holiday').length,v=ds.filter(d=>specialKind(d)==='vacation').length;
+ return '<div class="row heading"><h2>학습 달력</h2>'+ib('plus','기간 지정','editCalendarRange()','primary')+'</div><section class="study-calendar"><div class="row month-nav">'+iconButton('back','changeCalendarMonth(-1)','이전 달')+'<b class="grow">'+m.getFullYear()+'년 '+(m.getMonth()+1)+'월</b><button class="icon-btn" aria-label="다음 달" onclick="changeCalendarMonth(1)">›</button></div><div class="cal-grid"><div class="cal-week">월</div><div class="cal-week">화</div><div class="cal-week">수</div><div class="cal-week">목</div><div class="cal-week">금</div><div class="cal-week">토</div><div class="cal-week">일</div>'+Array.from({length:offset},()=>'<span></span>').join('')+ds.map(d=>{let k=specialKind(d),label=k==='holiday'?'공휴일':k==='vacation'?'방학':weekend(d)?'주말':'일반일';return '<button class="cal-day '+(k?'cal-'+k:'')+(d===today()?' cal-today':'')+'" '+(weekend(d)?'disabled':'')+' aria-label="'+d+' '+label+'" aria-pressed="'+!!k+'" onclick="toggleCalendarDay(\''+d+'\')"><b>'+day(d).getDate()+'</b>'+(k?'<small>'+label+'</small>':'')+'</button>'}).join('')+'</div><div class="row cal-legend"><span><i class="cal-holiday"></i>공휴일 '+h+'일</span><span><i class="cal-vacation"></i>방학 '+v+'일</span><span class="grow"></span>'+btn('오늘','openStudyCalendar()')+'</div><p class="muted">평일을 누르면 공휴일 지정 또는 해제. 연속된 방학은 기간 지정에서 설정하세요. 모든 프로그램의 해당 날짜에 각 프로그램의 공휴일·방학 학습 시간이 적용됩니다. 토·일은 기존 기준을 유지합니다.</p></section><section><h3>프로그램별 학습 시간</h3>'+S.projects.filter(p=>!p.archived).map(p=>'<div class="row record-line"><b class="grow">'+esc(p.name)+'</b><span>일반일 '+p.minutes+'분 · 휴일 '+holidayMinutes(p)+'분</span>'+iconButton('settings',"editProject('"+p.id+"')",'학습 시간 설정')+'</div>').join('')+'</section>'
+}
 function render(routeChange=false,promptDuplicates=false){
  let newDuplicates=[];
  if(!forecasting){
@@ -834,17 +895,18 @@ function render(routeChange=false,promptDuplicates=false){
  }
  let key=page+':'+(['project','notes','tracks','timeline','books','records','basic','annual','mock'].includes(page)?selected:''),changed=key!==lastView;
  let oldScroll=$('timeline')?.scrollLeft||0,oldY=$('timeline')?.scrollTop||0,top=typeof window!=='undefined'?window.scrollY:0;
- if(changed){filterText='';lastView=key;if(['project','timeline'].includes(page)){fitZoom=true;if(timelinePid!==selected){history=[];redo=[];picked=null;selectedBlock=null;selectedTrack=null;cursorDate=proj()?.start;timelinePid=selected}}}let nav=[['home','홈','home'],['manage','프로그램 관리','folder'],['daily','일일 목표','check'],['feedback','피드백','feedback'],['settings','백업 / 설정','settings']];
- $('nav').innerHTML=nav.filter(([q])=>page!=='home'||!['manage','daily'].includes(q)).map(([q,t,i])=>ib(i,t,`go('${q}')`,page===q?'primary':'')).join('');
+ if(changed){filterText='';lastView=key;if(['project','timeline'].includes(page)){fitZoom=true;if(timelinePid!==selected){history=[];redo=[];picked=null;selectedBlock=null;selectedTrack=null;cursorDate=proj()?.start;timelinePid=selected}}}let nav=[['home','홈','home'],['manage','프로그램 관리','folder'],['daily','일일 목표','check'],['feedback','피드백','feedback'],['calendar','학습 달력','calendar']];
+ $('nav').innerHTML=nav.filter(([q])=>page!=='home').map(([q,t,i])=>ib(i,t,q==='calendar'?'openStudyCalendar()':`go('${q}')`,page===q?'primary':'')).join('');
+ if($('settingsSlot'))$('settingsSlot').innerHTML=iconButton('settings',"go('settings')",'백업 / 설정',page==='settings'?'primary':'');
  paintBell();let h='',p=proj();if(p&&fitZoom&&['project','timeline'].includes(page))zoom=fitWidth(p);
- if(page==='home'){h=`<div class="home"><div class="home-mark">${icon('home')}</div><h2>홈</h2><div class="home-grid">${tile('folder','프로그램 관리',"go('manage')")}${tile('check','일일 목표',"date=today();go('daily')")}</div></div>`}
- else if(page==='manage')h=projectCards();else if(page==='notifications')h=notificationHTML();
+ if(page==='home'){h=`<div class="home"><div class="home-mark">${icon('home')}</div><h2>홈</h2><div class="home-grid">${tile('folder','프로그램 관리',"go('manage')")}${tile('check','일일 목표',"date=today();go('daily')")}${tile('calendar','학습 달력','openStudyCalendar()')}${tile('feedback','피드백',"go('feedback')")}</div></div>`}
+ else if(page==='calendar')h=calendarHTML();else if(page==='manage')h=projectCards();else if(page==='notifications')h=notificationHTML();
  else if(['project','notes','tracks','timeline','books','records','basic','annual','mock'].includes(page)){
   if(!p){page='manage';return render(true)}
   if(page==='project')h=projectDetail(p);
   if(page==='mock')h=title('실전 모의고사')+mockHTML(p);
   if(page==='annual')h=title('연간 계획 미리보기')+annualHTML(p,changed);
-  if(page==='basic')h=title('기본 정보')+`<section class="subject-section" style="--subject:${safeColor(p.color)}"><h3>${esc(p.name)}</h3><p>${esc(p.start)} ~ ${esc(p.end)}</p><p>${esc(modeText(p))} · ${p.minutes}분/일</p><p>${esc(unitsOf(p).join(' · '))}${modeOf(p)==='su'?' · '+numberText(suLimit(p))+' SU/일':''}</p>${ib('edit','수정',`editProject('${p.id}')`,'primary')}</section>`;
+  if(page==='basic')h=title('기본 정보')+`<section class="subject-section" style="--subject:${safeColor(p.color)}"><h3>${esc(p.name)}</h3><p>${esc(p.start)} ~ ${esc(p.end)}</p><p>${esc(modeText(p))} · 일반일 ${p.minutes}분 / 공휴일·방학 ${holidayMinutes(p)}분</p><p>${esc(unitsOf(p).join(' · '))}${modeOf(p)==='su'?' · '+numberText(suLimit(p))+' SU/일':''}</p>${ib('edit','수정',`editProject('${p.id}')`,'primary')}</section>`;
   if(page==='notes')h=notesHTML(p);if(page==='tracks')h=title('교재 유형 · 트랙')+tracksHTML(p);if(page==='timeline')h='<div class="editor-full">'+title('가이드라인 · '+p.name)+quoteHTML()+timelineHTML(p)+'</div>';if(page==='books')h=title('교재 저장소')+booksHTML(p);if(page==='records')h=title('학습 기록')+recordHTML(p)
  }else if(page==='daily'){if(date===today()&&day(date).getDay()===0)sunday(date);h=dailyHTML()}else if(page==='feedback')h=feedbackHTML()+quoteEditor();else if(page==='settings')h=settingsHTML()+extraSettings();
  let r=simDate?'':reminder();$('app').innerHTML=simulationBar()+quoteHTML()+(r&&page!=='feedback'?'<div class="notice row"><span class="grow">'+esc(r)+'</span>'+btn('확인',"date=today();go('"+(r.startsWith('일일')?'daily':'feedback')+"')")+'</div>':'')+h;
@@ -862,12 +924,14 @@ function paletteInfo(a){return a?({steady:'정규 학습: 등록한 회독을 �
 function groupOf(p){return S.groups.find(g=>g.id===p?.groupId)}
 function statusOf(p,d=today()){return p.archived?'보관':d<p.start?'비활성 · 준비 중':d>p.end?'종료':'활성'}
 function migrate(){
- migrateLegacy();if(!Array.isArray(S.bookOpen))S.bookOpen=[];S.groups??=[];S.quotes??=[];S.settings.api??={url:'',enabled:false};S.notifications??=[];
+ migrateLegacy();if(!Array.isArray(S.bookOpen))S.bookOpen=[];S.groups??=[];S.quotes??=[];S.settings.api??={url:'',enabled:false};S.notifications??=[];S.studyCalendar??={};
  for(let p of S.projects){
+  p.holidayMinutes??=p.minutes;
   if(p.catalogBookOrder!=null&&!Array.isArray(p.catalogBookOrder))p.catalogBookOrder=[];
   let group=groupOf(p);if(group){p.start=group.start;p.end=group.end}
   p.mockPlan??={enabled:false,start:null,end:null,exams:[]};
   for(let t of p.types){
+   migrateTypeDays(p,t);
    if(!t.schema070){if(isLectureType(t.name)){if(Number(t.minutes)===5&&!t.timeConfigured)t.minutes=60;t.bookMinutes??=Math.min(20,positiveMinutes(t.minutes));}t.repeatGap??=0;t.schema070=true;}
   }
   for(let b of p.books){
@@ -892,8 +956,9 @@ function migrate(){
   for(let b of p.books)if(isLectureType(typ(p,b.type)?.name)){
    b.lectureModes=lectureModes(b,Number(b.repeat||typ(p,b.type)?.repeat||1));
    // Collapse old per-lecture exceptions into the last verified consecutive
-   // prefix. An untracked course has no verified count. No release-rate guess.
-   if(!b.lectureRelease||!Object.hasOwn(b.lectureRelease,'perWeek'))b.lectureRelease={count:confirmedLectures(b),perWeek:0}
+   // prefix. An untracked course has no verified count. v0.7.3 defaults to 3/week for forecasts only.
+   if(!b.lectureRelease||!Object.hasOwn(b.lectureRelease,'perWeek'))b.lectureRelease={count:confirmedLectures(b),perWeek:3,rateConfigured:false};
+   else if(b.lectureRelease.rateConfigured===undefined){b.lectureRelease.rateConfigured=Number(b.lectureRelease.perWeek)>0;if(!b.lectureRelease.rateConfigured)b.lectureRelease.perWeek=3}
   }
  }
  // Mark old assigned course tasks as unrecorded rather than inventing their method.
@@ -947,17 +1012,18 @@ function removeGroup(id){if(!confirm('유닛을 해제할까요? 각 프로그�
 function editProject(id,gid=''){
  let p=S.projects.find(x=>x.id===id),group=groupOf(p)||S.groups.find(g=>g.id===gid);
  unitDraft={units:unitsOf(p),mode:p?.allocationMode||'',targets:Object.fromEntries(unitsOf(p).map(u=>[u,p?.fixedTargets?.[u]??Math.max(1,(p?.types||[]).filter(t=>t.unit===u).reduce((a,t)=>a+t.max,0))])),su:p?.dailySU??(p?.minutes||120)/10,used:new Set((p?.types||[]).map(t=>t.unit))};
- modal('프로그램 설정',field('프로그램 명칭','pn',p?.name||'','text','required')+sel('소속 유닛','pg',[['','독립 프로그램'],...S.groups.map(g=>[g.id,g.name])],group?.id||'')+'<div class="grid date-pair">'+field('시작일','ps',group?.start||p?.start||add(today(),1),'date','required')+field('종료일','pe',group?.end||p?.end||add(today(),365),'date','required')+'</div><div class="grid">'+field('하루 학습 가능 시간(분)','pm',p?.minutes||120,'number','min="1" required')+field('색상','pc',p?.color||'#527db5','color')+'</div><label class="choice"><input id="curriculum" type="checkbox" '+(p?.curriculum?'checked':'')+'> 커리큘럼 순차 진행 (앞 단계의 회독 완료 후 다음 단계)</label><details><summary>학습 단위 / SU 설정</summary><fieldset><legend>학습 단위</legend><div class="row"><div class="grow"><input id="newUnit" placeholder="예: 문항, 지문, 강" aria-label="새 학습 단위"></div><button type="button" onclick="addUnit()">＋ 추가</button></div><div id="unitRows"></div><div id="unitMode"></div></fieldset></details>',()=>{
+ modal('프로그램 설정',field('프로그램 명칭','pn',p?.name||'','text','required')+sel('소속 유닛','pg',[['','독립 프로그램'],...S.groups.map(g=>[g.id,g.name])],group?.id||'')+'<div class="grid date-pair">'+field('시작일','ps',group?.start||p?.start||add(today(),1),'date','required')+field('종료일','pe',group?.end||p?.end||add(today(),365),'date','required')+'</div><div class="grid">'+field('일반일 학습 가능 시간 (분)','pm',p?.minutes||120,'number','min="1" max="1440" step="1" required')+field('공휴일·방학 학습 가능 시간 (분)','phm',p?holidayMinutes(p):120,'number','min="0" max="1440" step="1" required')+'</div><p class="muted">학습 달력에서 지정한 평일에만 공휴일·방학 시간이 적용됩니다. 주말은 일반일 기준이며 일요일은 보충 학습일입니다.</p>'+field('색상','pc',p?.color||'#527db5','color')+'<label class="choice"><input id="curriculum" type="checkbox" '+(p?.curriculum?'checked':'')+'> 커리큘럼 순차 진행 (앞 단계의 회독 완료 후 다음 단계)</label><details><summary>학습 단위 / SU 설정</summary><fieldset><legend>학습 단위</legend><div class="row"><div class="grow"><input id="newUnit" placeholder="예: 문항, 지문, 강" aria-label="새 학습 단위"></div><button type="button" onclick="addUnit()">＋ 추가</button></div><div id="unitRows"></div><div id="unitMode"></div></fieldset></details>',()=>{
   collectUnits();let g=S.groups.find(x=>x.id===val('pg')),a=g?.start||val('ps'),b=g?.end||val('pe'),name=val('pn').trim();
   if(!name||!dateValid(a,b))return alert('명칭과 기간을 확인하세요.'),false;
+  if(!val('pm').trim()||!val('phm').trim()||!Number.isInteger(Number(val('pm')))||Number(val('pm'))<1||Number(val('pm'))>1440||!Number.isInteger(Number(val('phm')))||Number(val('phm'))<0||Number(val('phm'))>1440)return alert('학습 가능 시간을 확인하세요.'),false;
   if(p&&!dateAllowed(p,a,b))return alert('기존 배정 기록이 새 기간 밖에 있습니다.'),false;
   if(unitDraft.units.length>=2&&!['su','fixed'].includes(unitDraft.mode))return alert('SU 사용 여부를 선택하세요.'),false;
   if(unitDraft.mode==='fixed'&&unitDraft.units.some(u=>!(Number(unitDraft.targets[u])>=1)))return alert('단위별 일일 목표량을 입력하세요.'),false;
   if(unitDraft.mode==='su'&&!(Number(unitDraft.su)>0))return alert('일일 SU 한도를 입력하세요.'),false;
   if(p&&(a!==p.start||b!==p.end)){if(p.blocks.length&&!confirm('블록을 새 시작일 기준으로 이동하고 종료일 밖의 부분을 자를까요?'))return false;resizeProject(p,a,b)}
-  let o={name,start:a,end:b,color:val('pc'),groupId:g?.id||'',minutes:num(val('pm'),1),units:[...unitDraft.units],allocationMode:unitDraft.units.length<2?'direct':unitDraft.mode,dailySU:Number(unitDraft.su)||12,fixedTargets:Object.fromEntries(unitDraft.units.map(u=>[u,num(unitDraft.targets[u],1)])),curriculum:$('curriculum').checked};
+  let o={name,start:a,end:b,color:val('pc'),groupId:g?.id||'',minutes:num(val('pm'),1),holidayMinutes:Number(val('phm')),units:[...unitDraft.units],allocationMode:unitDraft.units.length<2?'direct':unitDraft.mode,dailySU:Number(unitDraft.su)||12,fixedTargets:Object.fromEntries(unitDraft.units.map(u=>[u,num(unitDraft.targets[u],1)])),curriculum:$('curriculum').checked};
   if(p)Object.assign(p,o);else{p={id:uid(),schema050:true,autoStart:true,types:[],books:[],blocks:[],notes:[],palette:newPalette(),notesMigrated:true,...o};S.projects.push(p)}
-  selected=p.id;page='project'
+  selected=p.id;if(page!=='calendar')page='project'
  });
  const syncDates=()=>{let g=S.groups.find(x=>x.id===val('pg'));$('ps').disabled=$('pe').disabled=!!g;if(g){$('ps').value=g.start;$('pe').value=g.end}};$('pg').onchange=syncDates;syncDates();
  $('newUnit').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addUnit()}});renderUnits()
@@ -969,7 +1035,6 @@ function projectCards(){
 }
 function parseSections(raw){let rows=raw.trim().split(/\n/).map(x=>x.trim()).filter(Boolean);return rows.map(s=>{let i=s.lastIndexOf('|'),name=s.slice(0,i).trim(),qty=Number(s.slice(i+1).trim());if(i<1||!name||!Number.isInteger(qty)||qty<1)throw Error('구간은 이름 | 분량 형식으로 입력하세요.');return {name,qty}})}
 function rangeText(p,t){let b=book(p,t.book),sections=b?.sections||[];if(!sections.length)return t.from===t.to?String(t.from):t.from+'–'+t.to;let offset=0,labels=[];for(let x of sections){let start=Math.max(t.from,offset+1),end=Math.min(t.to,offset+x.qty);if(start<=end)labels.push(x.name+' '+(start-offset)+(start===end?'':'–'+(end-offset)));offset+=x.qty}return labels.join(' / ')||t.from+'–'+t.to}
-function bookRegisterDays(b){return '<div class="register-days"><span class="register-label">배정 요일</span><div class="daypick register-daypick">'+[1,2,3,4,5,6].map(d=>'<label><input type="checkbox" id="bd'+d+'" '+(bookDays(b).includes(d)?'checked':'')+'><span>'+weekdays[d]+'</span></label>').join('')+'</div><small class="muted">일요일은 기존대로 보충 학습에 사용합니다.</small></div>'}
 function bookRegisterNames(name,count){name=name.trim()||'교재';return Array.from({length:count},(_,i)=>count===1?name:name+' '+(i+1)+'권')}
 function editBook(id,tid){
  let p=proj();if(!p)return;let b=book(p,id),t=typ(p,b?.type||tid),hasTasks=b&&S.tasks.some(x=>x.book===b.id);
@@ -986,10 +1051,10 @@ function editBook(id,tid){
  '<div id="lecturePassPanel" class="lecture-pass-panel" hidden><h3>회독별 학습 방식</h3><div id="lecturePassRows"></div><small class="muted">한 회독에는 학습과 복습이 포함됩니다. 이미 확정된 과제의 수강 여부는 변경하지 않습니다.</small></div>'+
  '<div class="register-total"><span id="regTotalLabel" class="register-label">예상 총 학습량</span><strong id="regTotal" aria-live="polite">—</strong></div>'+
  (!b?'<div class="register-preview"><b id="regListTitle">생성 예정 교재 (1권)</b><div id="regList" class="register-list"></div></div>':'')+
- bookRegisterDays(b)+'</div>',()=>{
-  let name=val('bn').trim(),tn=val('btName').trim(),unit=val('buUnit').trim(),n=Number(val('bCount')),repeat=Number(val('br')),status=val('bs'),owned=status==='ready',expected=!owned&&val('be').trim()?Number(val('be')):null,days=[1,2,3,4,5,6].filter(d=>$('bd'+d).checked);
+ '<p class="muted">배정 요일은 교재 유형 설정에서 공통 지정합니다.</p></div>',()=>{
+  let name=val('bn').trim(),tn=val('btName').trim(),unit=val('buUnit').trim(),n=Number(val('bCount')),repeat=Number(val('br')),status=val('bs'),owned=status==='ready',expected=!owned&&val('be').trim()?Number(val('be')):null;
   const positive=positiveBookNumber;
-  if(!name||!tn||!unit||!positive(n,100)||!positive(repeat,100)||!ownershipOptions.some(x=>x[0]===status)||expected!==null&&!positive(expected)||!days.length)return alert('교재명·유형·학습 단위·권수·보유 여부·회독·배정 요일을 확인하세요.'),false;
+  if(!name||!tn||!unit||!positive(n,100)||!positive(repeat,100)||!ownershipOptions.some(x=>x[0]===status)||expected!==null&&!positive(expected))return alert('교재명·유형·학습 단위·권수·보유 여부·회독을 확인하세요.'),false;
   let amounts=owned?Array.from({length:n},(_,i)=>Number(val(i===0?'bv':'bvf'+(i+1)))):[];
   if(owned&&amounts.some(x=>!positive(x)))return alert('각 권의 확정 학습량을 입력하세요.'),false;
   let existing=t&&t.name===tn&&t.unit===unit?t:p.types.find(x=>x.name===tn&&x.unit===unit);
@@ -1003,18 +1068,18 @@ function editBook(id,tid){
     else{mode='fixed';if(!confirm('단위별 일일 고정량은 기본 1로 설정합니다. 기본 정보에서 조정할 수 있습니다. 계속할까요?'))return false}
   }
   if(mode==='fixed')for(let u of nextUnits)if(!(Number(targets[u])>0))Object.defineProperty(targets,u,{value:1,writable:true,enumerable:true,configurable:true});
-  if(!existing){existing={id:uid(),name:tn,unit,volume:Math.max(1,owned?Math.ceil(amounts.reduce((a,x)=>a+x,0)/n):expected||1),count:0,repeat,max:20,minutes:defaultTypeTime(tn),bookMinutes:isLectureType(tn)?20:null,repeatGap:0,schema070:true,burden:1};p.types.push(existing)}
+  if(!existing){existing={id:uid(),name:tn,unit,volume:Math.max(1,owned?Math.ceil(amounts.reduce((a,x)=>a+x,0)/n):expected||1),count:0,repeat,max:20,minutes:defaultTypeTime(tn),bookMinutes:isLectureType(tn)?20:null,repeatGap:0,schema070:true,burden:1,days:defaultDays()};p.types.push(existing)}
   p.units=nextUnits;p.allocationMode=nextUnits.length<2?'direct':mode;p.fixedTargets=targets;p.dailySU=p.dailySU||p.minutes/10;
   collectPassModes();
   let methods=isLectureType(tn)?Array.from({length:repeat},(_,i)=>repeat===1?'lecture':isLectureMode(passDraft[i+1])?passDraft[i+1]:defaultLectureMode(i+1)):null;
-  let common={name,type:existing.id,status,repeat,days,difficulty:num(val('bd')),schema060:true,lectureModes:methods};
+  let common={name,type:existing.id,status,repeat,difficulty:num(val('bd')),schema060:true,lectureModes:methods};
   if(b){
     // The inactive quantity is never overwritten; it still describes the original estimate or confirmed history.
     if(owned)b.volume=amounts[0];else saveExpected(p,b,expected);
     Object.assign(b,common)
   }else{
     let seriesId=n>1?uid():null;
-    for(let [i,label] of bookRegisterNames(name,n).entries())p.books.push({id:uid(),...common,lectureModes:methods?[...methods]:null,name:label,days:[...days],expectedVolume:owned?null:expected,volume:owned?amounts[i]:0,priority:2,stage:1,available:'',source:'',checked:'',sections:[],excluded:false,releaseKind:'unknown',releaseDate:'',releaseLabel:'',remindDate:'',...(seriesId?{seriesId,seriesName:name,seriesNo:i+1}:{})})
+    for(let [i,label] of bookRegisterNames(name,n).entries())p.books.push({id:uid(),...common,lectureModes:methods?[...methods]:null,name:label,expectedVolume:owned?null:expected,volume:owned?amounts[i]:0,priority:2,stage:1,available:'',source:'',checked:'',sections:[],excluded:false,releaseKind:'unknown',releaseDate:'',releaseLabel:'',remindDate:'',...(seriesId?{seriesId,seriesName:name,seriesNo:i+1}:{})})
   }
   page='project';return true
  });
@@ -1083,7 +1148,7 @@ function editBookDetails(id){
 }
 function lectureAccessSummary(b){
  let n=planningVolume(b),count=confirmedLectures(b),rate=weeklyLectureRate(b);
- return '공개 '+count+' / '+(n||'미확정')+'강'+(n&&count>=n?' · 완강 공개':rate?' · 예상 주 '+rate+'강':' · 예상 공개 속도 미설정')
+ return '공개 '+count+' / '+(n||'미확정')+'강'+(n&&count>=n?' · 완강 공개':rate?' · 예상 주 '+rate+'강':' · 예상 추가 공개 없음')
 }
 function editLectureRelease(id,pid=selected){
  let p=S.projects.find(x=>x.id===pid),b=p&&book(p,id);if(!b||!isLectureType(typ(p,b.type)?.name))return;
@@ -1091,10 +1156,10 @@ function editLectureRelease(id,pid=selected){
  modal('강의 관리 · '+b.name,
  field('처음부터 연속으로 공개된 강의 수','lrCount',confirmedLectures(b),'number','min="0" max="'+(n||100000)+'" step="1" required')+
  field('예상 강의 공개 속도 (강 / 주)','lrRate',weeklyLectureRate(b),'number','min="0" max="100000" step="1" required')+
- '<p class="muted">실제 계획에는 공개를 확인한 강의만 배정합니다. 미리보기는 오늘 또는 이후 출시 예정일을 기준으로 7일마다 입력한 강의 수만큼 공개된다고 가정합니다. 0은 추가 공개를 예측하지 않습니다. 교재만 학습하는 회독은 공개 제한을 받지 않습니다.</p>',()=>{
+ '<p class="muted">실제 계획에는 공개를 확인한 강의만 배정합니다. 미리보기는 오늘 또는 이후 출시 예정일을 기준으로 7일마다 입력한 강의 수만큼 공개된다고 가정합니다. 기본값은 주 3강이며 0으로 설정하면 추가 공개를 예측하지 않습니다. 교재만 학습하는 회독은 공개 제한을 받지 않습니다.</p>',()=>{
   let count=Number(val('lrCount')),perWeek=Number(val('lrRate'));
   if(!Number.isInteger(count)||count<0||count>(n||100000)||!Number.isInteger(perWeek)||perWeek<0||perWeek>100000)return alert('공개 강의 수와 주당 공개 속도를 확인하세요.'),false;
-  b.lectureRelease={count,perWeek};return true
+  b.lectureRelease={count,perWeek,rateConfigured:true};return true
  })
 }
 function weeklyLectureHTML(w){
@@ -1149,7 +1214,7 @@ function forecast(p){
 // A separate calendar and cache keep preview browsing independent of the live day.
 let annualView=null;
 function annualState(p,reset=false){
- let signature=JSON.stringify([today(),p,S.tasks.filter(t=>t.project===p.id),S.weeks,S.weekSettings,S.pending]);
+ let signature=JSON.stringify([today(),p,S.tasks.filter(t=>t.project===p.id),S.weeks,S.weekSettings,S.pending,S.studyCalendar]);
  if(reset||annualView?.pid!==p.id||annualView.signature!==signature){
   let f=forecast(p),d=!reset&&annualView?.pid===p.id?annualView.day:f.start,byDay=new Map();
   for(let r of f.rows)for(let t of r.tasks){if(!byDay.has(t.date))byDay.set(t.date,[]);byDay.get(t.date).push(t)}
@@ -1308,7 +1373,7 @@ function toggleBookFold(event,summary){
 function foldSummary(p,kind,id,content){return '<summary data-order-header class="catalog-handle catalog-summary" '+objAttrs(kind,id,p.id)+' onclick="toggleBookFold(event,this)">'+content+'</summary>'}
 function catalogTypeHTML(p,t,sort='original'){return '<div class="catalog-type" '+orderAttrs(p,'type',t.id)+'>'+typeSettingsHeader(t,p)+seriesHTML(p,t,sort)+'</div>'}
 function bookCard060(p,t,b){
- return '<details class="book-fold" data-fold="'+esc(foldKey(p,'book',b.id))+'" '+orderAttrs(p,'book',b.id)+' '+(foldOpen(p,'book',b.id)?'open':'')+' data-filter="'+esc(b.name+' '+t.name+' '+ownershipText(b))+'">'+foldSummary(p,'book',b.id,ownershipIcon(b)+'<span class="catalog-name">'+esc(b.name)+'</span><small class="catalog-status">'+esc(ownershipText(b)+(b.excluded?' · 배제':''))+'</small>')+'<div class="book-object book-fold-body"><div class="row book-actions"><span class="grow"></span>'+ib('edit','수정',"editBook('"+b.id+"')")+btn('권별 정보',"editBookDetails('"+b.id+"')")+'</div><p class="muted">'+(ownershipText(b)+(b.excluded?' · 배제':''))+' · '+(b.repeat||t.repeat)+'회독 · '+dayText(b)+(p.curriculum?' · '+(b.stage||1)+'단계':'')+'</p>'+lectureSummary(b,t)+(isLectureType(t.name)?'<div class="row lecture-access-line"><span class="grow muted">'+esc(lectureAccessSummary(b))+'</span>'+btn('강의 관리',"editLectureRelease('"+b.id+"')")+'</div>':'')+'<div class="book-amounts"><span>예상 <b>'+(b.expectedVolume??'—')+'</b> '+esc(t.unit)+'</span><span>확정 <b>'+(b.volume||'—')+'</b> '+esc(t.unit)+'</span></div><small class="muted">완료 '+completed(b)+' / '+target(p,b)+(planningVolume(b)?' · 예상 총 '+durationText(bookTimeEstimate(p,b)):'')+(b.releaseKind!=='unknown'?' · 출시 '+esc(releaseLabel(b)):'')+(b.status==='ready'&&!b.volume?' · 확정량 입력 후 배정':'')+'</small></div></details>';
+ return '<details class="book-fold" data-fold="'+esc(foldKey(p,'book',b.id))+'" '+orderAttrs(p,'book',b.id)+' '+(foldOpen(p,'book',b.id)?'open':'')+' data-filter="'+esc(b.name+' '+t.name+' '+ownershipText(b))+'">'+foldSummary(p,'book',b.id,ownershipIcon(b)+'<span class="catalog-name">'+esc(b.name)+'</span><small class="catalog-status">'+esc(ownershipText(b)+(b.excluded?' · 배제':''))+'</small>')+'<div class="book-object book-fold-body"><div class="row book-actions"><span class="grow"></span>'+ib('edit','수정',"editBook('"+b.id+"')")+btn('권별 정보',"editBookDetails('"+b.id+"')")+'</div><p class="muted">'+(ownershipText(b)+(b.excluded?' · 배제':''))+' · '+(b.repeat||t.repeat)+'회독'+(p.curriculum?' · '+(b.stage||1)+'단계':'')+'</p>'+lectureSummary(b,t)+(isLectureType(t.name)?'<div class="row lecture-access-line"><span class="grow muted">'+esc(lectureAccessSummary(b))+'</span>'+btn('강의 관리',"editLectureRelease('"+b.id+"')")+'</div>':'')+'<div class="book-amounts"><span>예상 <b>'+(b.expectedVolume??'—')+'</b> '+esc(t.unit)+'</span><span>확정 <b>'+(b.volume||'—')+'</b> '+esc(t.unit)+'</span></div><small class="muted">완료 '+completed(b)+' / '+target(p,b)+(planningVolume(b)?' · 예상 총 '+durationText(bookTimeEstimate(p,b)):'')+(b.releaseKind!=='unknown'?' · 출시 '+esc(releaseLabel(b)):'')+(b.status==='ready'&&!b.volume?' · 확정량 입력 후 배정':'')+'</small></div></details>';
 }
 function seriesHTML(p,t,sort='original'){let groups=catalogGroups(p,t.id);if(sort==='name')groups.sort((a,b)=>(a.books[0].seriesName||a.books[0].name).localeCompare(b.books[0].seriesName||b.books[0].name,'ko'));if(sort==='priority')groups.sort((a,b)=>Math.min(...a.books.map(x=>x.priority||0))-Math.min(...b.books.map(x=>x.priority||0)));return groups.map(g=>{
  if(g.kind==='book')return bookCard060(p,t,g.books[0]);
@@ -1378,8 +1443,8 @@ function commitCurriculum(){
  let names=new Set(p.books.map(b=>b.name.trim()));let count=0,duplicate=0;for(let r of rows)for(let i=1;i<=+r.count;i++){let name=r.name.trim()+(+r.count>1?' '+i+'권':'');if(names.has(name))duplicate++;else{names.add(name);count++}}
  if(!count)return alert('이미 등록된 교재입니다.');if(!confirm(count+'권을 미보유 교재로 등록할까요?'+(duplicate?' 동일 명칭 '+duplicate+'권은 건너뜁니다.':'')))return;
  let existingNames=new Set(p.books.map(b=>b.name.trim()));
- for(let r of rows){let t=p.types.find(t=>t.name===r.type.trim()&&t.unit===r.unit.trim());if(!t){t={id:uid(),name:r.type.trim(),unit:r.unit.trim(),volume:Math.max(1,+r.expected||1),count:0,repeat:+r.repeat,max:+r.max,minutes:r.minutes===''?defaultTypeTime(r.type.trim()):+r.minutes,bookMinutes:isLectureType(r.type.trim())?20:null,repeatGap:0,schema070:true,timeConfigured:r.minutes!=='',burden:1};p.types.push(t)}let seriesId=+r.count>1?uid():null;
-  for(let i=1;i<=+r.count;i++){let name=r.name.trim()+(seriesId?' '+i+'권':'');if(existingNames.has(name))continue;existingNames.add(name);p.books.push({id:uid(),name,type:t.id,volume:0,expectedVolume:r.expected?+r.expected:null,schema060:true,repeat:+r.repeat,lectureModes:isLectureType(t.name)?lectureModes(null,+r.repeat):null,status:'planned',days:[1,2,3,4,5,6],difficulty:0,priority:2,available:'',source:d.source,checked:'',stage:+r.stage,sections:[],excluded:false,releaseKind:r.releaseKind,releaseDate:r.releaseKind==='unknown'?'':r.releaseDate,releaseLabel:r.releaseLabel,remindDate:r.remindDate,...(seriesId?{seriesId,seriesName:r.name.trim(),seriesNo:i}:{})})}
+ for(let r of rows){let t=p.types.find(t=>t.name===r.type.trim()&&t.unit===r.unit.trim());if(!t){t={id:uid(),name:r.type.trim(),unit:r.unit.trim(),volume:Math.max(1,+r.expected||1),count:0,repeat:+r.repeat,max:+r.max,minutes:r.minutes===''?defaultTypeTime(r.type.trim()):+r.minutes,bookMinutes:isLectureType(r.type.trim())?20:null,repeatGap:0,schema070:true,timeConfigured:r.minutes!=='',burden:1,days:defaultDays()};p.types.push(t)}let seriesId=+r.count>1?uid():null;
+  for(let i=1;i<=+r.count;i++){let name=r.name.trim()+(seriesId?' '+i+'권':'');if(existingNames.has(name))continue;existingNames.add(name);p.books.push({id:uid(),name,type:t.id,volume:0,expectedVolume:r.expected?+r.expected:null,schema060:true,repeat:+r.repeat,lectureModes:isLectureType(t.name)?lectureModes(null,+r.repeat):null,status:'planned',difficulty:0,priority:2,available:'',source:d.source,checked:'',stage:+r.stage,sections:[],excluded:false,releaseKind:r.releaseKind,releaseDate:r.releaseKind==='unknown'?'':r.releaseDate,releaseLabel:r.releaseLabel,remindDate:r.remindDate,...(seriesId?{seriesId,seriesName:r.name.trim(),seriesNo:i}:{})})}
  }
  p.units=units;p.allocationMode=units.length<2?'direct':mode;p.dailySU=p.dailySU||p.minutes/10;p.fixedTargets=targets;curriculumDraft=null;save();closeDialog();render(false,true);toast(count+'권을 등록했습니다.')
 }
@@ -1540,7 +1605,7 @@ function revokeDuplicate(id){
  if(!n)return;n.allowed=false;n.resolved=false;n.read=false;refreshNotifications();save();if(!n.resolved)showDuplicateReview([id]);render();
 }
 
-migrate();showTheme();save();render();$('buildVersion').textContent='v0.7.2';if(typeof window!=='undefined'){bindDrag();$('contextVeil').addEventListener('click',closeContext);window.addEventListener('keydown',e=>{if(e.key==='Escape')closeContext()});let resizeTimer;window.addEventListener('resize',()=>{if(fitZoom&&['project','timeline'].includes(page)&&!$('dlg').open){clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{if(!$('dlg').open)render()},160)}});$('dlg').addEventListener('close',()=>{if($('dlg').contains(document.activeElement)&&document.activeElement?.matches?.('input,textarea,select'))document.activeElement.blur()})}
+migrate();showTheme();save();render();$('buildVersion').textContent='v0.7.3';if(typeof window!=='undefined'){bindDrag();$('contextVeil').addEventListener('click',closeContext);window.addEventListener('keydown',e=>{if(e.key==='Escape')closeContext()});let resizeTimer;window.addEventListener('resize',()=>{if(fitZoom&&['project','timeline'].includes(page)&&!$('dlg').open){clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{if(!$('dlg').open)render()},160)}});$('dlg').addEventListener('close',()=>{if($('dlg').contains(document.activeElement)&&document.activeElement?.matches?.('input,textarea,select'))document.activeElement.blur()})}
 let reminded='';function checkReminder(){if(refreshNotifications()){paintBell();if(page==='notifications'&&!$('dlg').open)render()}if(simDate)return;if(!duplicateDialogOpen()&&activateDue())render();let r=reminder(),key=today()+r;if(r&&key!==reminded&&!document.hidden&&!$('dlg').open){reminded=key;$('dlg').innerHTML='<h2 tabindex="-1" autofocus>'+esc(r)+'</h2><div class="row"><button class="primary" onclick="closeDialog();date=today();go(\''+(r.startsWith('일일')?'daily':'feedback')+'\')">이동</button><button onclick="closeDialog()">나중에</button></div>';showDialog()}};setInterval(checkReminder,60000);if(typeof document.addEventListener==='function')document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkReminder()});
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>reg.update()).catch(()=>{});
 

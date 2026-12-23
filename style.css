@@ -218,3 +218,37 @@ details[open] > .catalog-summary::before{transform:rotate(45deg);margin-top:-3px
  .book-fold > .catalog-summary,.catalog-series > .catalog-summary{gap:7px;padding:11px 9px}
  .series-body,.book-fold-body{padding:10px}
 }
+
+/* v0.7.3: home navigation and shared study calendar */
+:root{--home-card:#e3e3e3;--holiday-card:#d2d2d2;--vacation-card:#f0f0f0}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--home-card:#292929;--holiday-card:#525252;--vacation-card:#303030}}
+:root[data-theme=dark]{--home-card:#292929;--holiday-card:#525252;--vacation-card:#303030}
+nav:empty{display:none}
+.brand{align-items:center}
+#settingsSlot{display:inline-flex}
+#settingsSlot .icon-btn{width:44px;height:44px}
+.home{max-width:510px;margin:clamp(18px,5vh,48px) auto 0}
+.home h2{margin:0 0 22px}
+.home-mark{width:65px;height:65px;border-radius:19px;margin-bottom:10px}
+.home-mark svg{width:34px;height:34px}
+.home-grid{max-width:440px;margin:auto;gap:14px}
+.home-grid .tile{background:var(--home-card);color:var(--ink);border:1px solid var(--border);border-radius:18px;aspect-ratio:1}
+.home-grid .tile:active{background:var(--soft)}
+.home-grid .tile svg{width:40px;height:40px}
+.home-grid .tile b{font-size:clamp(15px,2.7vw,20px)}
+.study-calendar .month-nav{margin-bottom:18px}
+.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px}
+.cal-week{color:var(--muted);font-size:13px;text-align:center;padding:5px 0}
+.cal-day{width:100%;min-width:0;aspect-ratio:1.3;min-height:48px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;padding:5px 0;background:var(--bg);border:1px solid var(--border);border-radius:10px;text-align:center}
+.cal-day b{font-size:clamp(15px,2.5vw,22px);font-variant-numeric:tabular-nums}
+.cal-day small{font-size:clamp(10px,1.7vw,12px);white-space:nowrap;color:var(--ink)}
+.cal-day:disabled{opacity:.4;cursor:default}
+.cal-day.cal-today{border:2px solid var(--ink)}
+.cal-holiday{background:var(--holiday-card)}
+.cal-vacation{background:var(--vacation-card);border:1px dashed var(--muted)}
+.cal-legend{margin-top:16px;flex-wrap:wrap;font-size:13px}
+.cal-legend>span:not(.grow){display:flex;align-items:center;gap:6px}
+.cal-legend i{display:inline-block;width:16px;height:16px;border-radius:4px;border:1px solid var(--border)}
+.cal-legend i.cal-vacation{border:1px dashed var(--muted)}
+.date-kind{margin:-5px 4px 10px}
+@media(max-width:520px){.home-grid{gap:12px}.home-grid .tile svg{width:34px;height:34px}.cal-grid{gap:4px}.cal-day{border-radius:7px;min-height:46px}.cal-day small{font-size:10px}.cal-legend{gap:8px}}
