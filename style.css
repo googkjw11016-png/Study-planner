@@ -181,7 +181,7 @@ dialog:has(.book-register){width:min(94vw,720px);padding:22px;border-radius:17px
 .duplicate-actions button{width:100%;min-height:44px}
 @media(max-width:370px){.duplicate-card .record-line>.muted{flex:0 0 76px}}
 
-/* v0.7.0: consistent type controls and compact time/interval summary. */
+/* v0.7.1: consistent type controls and compact time/interval summary. */
 .type-settings-header { margin-top: 18px; gap: 10px; flex-wrap: wrap; }
 .type-settings-header > b { min-width: 100px; overflow-wrap: anywhere; }
 .type-settings-header > button { flex: 0 0 auto; }
