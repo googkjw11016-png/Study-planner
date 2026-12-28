@@ -276,3 +276,37 @@ nav:empty{display:none}
 .book-time-line{margin:8px 0;flex-wrap:wrap}
 .brand-actions{flex-wrap:wrap;flex-shrink:0}
 @media(max-width:480px){.brand-actions{gap:4px}.brand-actions .icon-btn{padding:8px;min-width:36px}.brand-actions .save-status{display:none}.ai-field small{min-width:75px}}
+
+/* v0.9.0 — provisional material timeline and capacity summary */
+[hidden]{display:none!important}
+.future-metrics{margin:14px 0}
+.capacity-bar{height:13px;background:var(--soft);border-radius:8px;overflow:hidden;display:flex;margin:14px 0 8px;border:1px solid var(--border)}
+.capacity-bar>span{background:#51948a;display:block;flex-shrink:0}
+.capacity-bar>i{background:#c19a5e;display:block;flex-shrink:0}
+.capacity-key{gap:16px;margin-bottom:18px;flex-wrap:wrap;color:var(--muted);font-size:13px}
+.capacity-key span{display:inline-flex;gap:6px;align-items:center}
+.capacity-key i{width:11px;height:11px;background:#51948a;border-radius:3px;display:inline-block}
+.capacity-key span:nth-child(2) i{background:#c19a5e}
+.future-preview h4{margin:24px 0 10px}
+.future-chart{border:1px solid var(--border);border-radius:10px;overflow:hidden}
+.future-row{display:grid;grid-template-columns:minmax(120px,32%) minmax(0,1fr);min-height:53px;align-items:stretch;border-bottom:1px solid var(--border)}
+.future-row:last-child{border-bottom:0}
+.future-name{display:flex;flex-direction:column;gap:4px;justify-content:center;padding:9px 12px;border-right:1px solid var(--border);overflow-wrap:anywhere;min-width:0;font-size:13px}
+.future-name small{font-size:11px}
+.future-axis,.future-axis-row{position:relative;margin:0 16px;min-width:0;display:flex;align-items:center;overflow:visible}
+.future-header{min-height:49px}
+.future-axis{font-size:10px;color:var(--muted)}
+.future-axis>span{position:absolute;top:19px;white-space:nowrap;transform:translateX(-50%);font-variant-numeric:tabular-nums}
+.future-axis .future-first{left:0;transform:none;top:3px;font-size:10px}
+.future-axis .future-last{right:0;transform:none;top:3px;font-size:10px}
+.future-axis-row{background-image:linear-gradient(var(--border),var(--border));background-size:100% 1px;background-repeat:no-repeat;background-position:center}
+.future-arrow{position:absolute;right:0;height:4px;background:#5a9b91;border-radius:3px;min-width:2px}
+.future-arrow:before{content:'';position:absolute;left:0;top:-4px;width:2px;height:12px;background:#5a9b91}
+.future-arrow:after{content:'';position:absolute;right:0;top:-4px;border-left:8px solid #5a9b91;border-top:6px solid transparent;border-bottom:6px solid transparent}
+.future-undated{padding:10px 0;border-bottom:1px solid var(--border);font-size:14px;gap:12px}
+.future-undated:last-child{border-bottom:0}
+.unassigned-row{margin:10px 0;padding:10px 0;border-top:1px solid var(--border);font-size:14px}
+.unassigned-row>div{display:flex;gap:6px;flex-wrap:wrap;margin-top:5px}
+.unassigned-row span{border:1px solid var(--border);border-radius:6px;padding:3px 7px;font-size:12px}
+.annual-range{margin:10px 0;flex-wrap:wrap}
+@media(max-width:600px){.future-row{grid-template-columns:minmax(98px,38%) minmax(0,1fr)}.future-axis,.future-axis-row{margin:0 10px}.future-axis>span:not(.future-first):not(.future-last){font-size:8px}.future-axis>span:nth-child(2n):not(.future-last){display:none}.future-name{padding:7px 8px;font-size:12px}.future-undated{font-size:12px}.future-metrics strong{font-size:20px}}
