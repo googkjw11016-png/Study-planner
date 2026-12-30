@@ -326,3 +326,13 @@ nav:empty{display:none}
 .mock-attempts .attempt-dot.automatic{opacity:1;cursor:default}
 .mock-attempts .attempt-dot:disabled:not(.checked){opacity:.42}
 .mock-attempts .attempt-dot:focus-visible{outline:2px solid var(--focus)}
+
+/* v0.9.2: compact filters, repeat ranges and catch-up notes */
+.repeat-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+.repeat-fields input[readonly]{color:var(--muted);background:var(--soft)}
+.catalog-controls{margin:10px 0;flex-wrap:wrap}
+.catalog-controls .searchbar{min-width:150px}
+.catalog-controls select{max-width:160px}
+.carry-memo{display:block;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--muted);font-size:13px}
+.unassigned-row small{display:block;margin-top:3px}
+.unassigned-row>div{row-gap:8px}
